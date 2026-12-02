@@ -409,6 +409,9 @@ untrusted data.
 
 - Facts derived only from an image are `confidence: low` unless text confirms
   them.
+- A JSON or YAML source is a config or a spec. Extract its purpose, its
+  structure by top-level key, and the endpoints, resources and settings with
+  their values and defaults. Cite by key path (`paths./users.get`).
 - A large sheet arrives as a CSV plus a `.profile.md` summary. Cite the sheet
   and range from the raw file.
 - A PDF flagged `needs-vision` has a thin text layer. Extract only what the text
