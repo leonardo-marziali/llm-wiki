@@ -2,6 +2,35 @@
 
 <!-- version list -->
 
+## v0.7.0 (2026-12-02)
+
+### Bug Fixes
+
+- Keep config lines and code fences whole when splitting
+  ([#14](https://github.com/leonardo-marziali/llm-wiki/pull/14),
+  [`85a16e3`](https://github.com/leonardo-marziali/llm-wiki/commit/85a16e3b3f133aa2d30dc4192c11f362936b63c3))
+
+### Documentation
+
+- Close milestone 10 with its test count and real run
+  ([#14](https://github.com/leonardo-marziali/llm-wiki/pull/14),
+  [`85a16e3`](https://github.com/leonardo-marziali/llm-wiki/commit/85a16e3b3f133aa2d30dc4192c11f362936b63c3))
+
+- Describe JSON and YAML sources in prompts and spec
+  ([#14](https://github.com/leonardo-marziali/llm-wiki/pull/14),
+  [`85a16e3`](https://github.com/leonardo-marziali/llm-wiki/commit/85a16e3b3f133aa2d30dc4192c11f362936b63c3))
+
+### Features
+
+- Convert JSON and YAML text to fenced markdown
+  ([#14](https://github.com/leonardo-marziali/llm-wiki/pull/14),
+  [`85a16e3`](https://github.com/leonardo-marziali/llm-wiki/commit/85a16e3b3f133aa2d30dc4192c11f362936b63c3))
+
+- Ingest JSON and YAML config and spec files
+  ([#14](https://github.com/leonardo-marziali/llm-wiki/pull/14),
+  [`85a16e3`](https://github.com/leonardo-marziali/llm-wiki/commit/85a16e3b3f133aa2d30dc4192c11f362936b63c3))
+
+
 ## v0.6.0 (2026-11-27)
 
 ### Bug Fixes
