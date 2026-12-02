@@ -15,5 +15,10 @@
   "remoteEnv": {
     "PATH": "${containerWorkspaceFolder}/.venv/bin:${containerEnv:PATH}"
   },
-  "runArgs": ["--pull=always", "--env-file", "${localWorkspaceFolder}/.env"]
+  "runArgs": [
+    "--pull=always",
+    "--name=llm-wiki-devcontainer",
+    "--env-file",
+    "${localWorkspaceFolder}/.env"
+  ]
 }
