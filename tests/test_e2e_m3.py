@@ -100,6 +100,9 @@ def test_e2e_m3_fixture_batch(
         inbox / "c-sheet.xlsx",
         {"Costs": [["item", "usd"], ["a", 1]], "Owners": [["team", "who"], ["x", "y"]]},
     )
+    (inbox / "c2-api.yaml").write_text(
+        "openapi: 3.0.0\npaths:\n  /users:\n    get: {}\n", encoding="utf-8"
+    )
     make_text_pdf(inbox / "d-thin.pdf", ["Hi"])
     make_png(inbox / "e-diagram.png")
     (inbox / "f-secret.md").write_text(SECRET_TEXT, encoding="utf-8")
@@ -115,6 +118,7 @@ def test_e2e_m3_fixture_batch(
         ("a-guide.docx", "concepts.guide"),
         ("b-deck.pptx", "concepts.deck"),
         ("c-sheet.xlsx", "concepts.sheet"),
+        ("c2-api.yaml", "concepts.api"),
         ("d-thin.pdf", "concepts.thin"),
         ("e-diagram.png", "concepts.diagram"),
         ("f-secret.md", "concepts.deploy"),

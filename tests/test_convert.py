@@ -1,3 +1,6 @@
+import dataclasses
+import json
+
 import pytest
 
 from llm_wiki import images
@@ -128,10 +131,10 @@ def test_never_ingest_refused(root):
 
 
 def test_unsupported_format_raises(root):
-    p = root / "raw" / "x.json"
-    p.write_text("{}")
+    p = root / "raw" / "x.xml"
+    p.write_text("<a/>")
     with pytest.raises(
-        UnsupportedFormat, match=r"\.json is not supported; supported: .*\.pdf"
+        UnsupportedFormat, match=r"\.xml is not supported; supported: .*\.pdf"
     ):
         convert(root, p, SHA, HARD_CAPS)
     assert ".pdf" in SUPPORTED
@@ -279,3 +282,90 @@ def test_split_parts_carry_header_and_part_line(root):
         )
         assert f"part: {n}/{c.parts}\n---" in t
         assert len(t) <= 80_000
+
+
+@pytest.mark.parametrize(
+    ("name", "converter"),
+    [
+        ("c.json", "json"),
+        ("c.yaml", "yaml"),
+        ("c.yml", "yaml"),
+        ("C.JSON", "json"),
+        ("C.YML", "yaml"),
+    ],
+)
+def test_json_yaml_supported(root, name, converter):
+    raw = '{"name": "demo"}\n' if converter == "json" else "name: demo  # note\n"
+    p = root / "raw" / name
+    p.write_text(raw, encoding="utf-8")
+    c = convert(root, p, SHA, HARD_CAPS)
+    assert (c.converter, c.parts, c.flags) == (converter, 1, [])
+    assert f"```{converter}\n{raw}```\n" in out(root, c)
+
+
+def test_large_json_split_on_keys(root):
+    caps = dataclasses.replace(HARD_CAPS, split_chars=3000)
+    keys = [f"key{i}" for i in range(6)]
+    p = root / "raw" / "big.json"
+    p.write_text(json.dumps({k: "v" * 1500 for k in keys}), encoding="utf-8")
+    c = convert(root, p, SHA, caps)
+    assert c.parts >= 2
+    parts = [out_part(root, n) for n in range(1, c.parts + 1)]
+    assert all(len(text) <= 3000 for text in parts)
+    for k in keys:
+        assert any(f"## {k}\n" in text for text in parts), k
+
+
+def test_postman_environment_json_still_refused(root):
+    p = root / "raw" / "x.postman_environment.json"
+    p.write_text("{}")
+    with pytest.raises(RefusedSource, match="never ingested"):
+        convert(root, p, SHA, HARD_CAPS)
+
+
+def _fences_balanced(text: str) -> bool:
+    return sum(line.startswith("```") for line in text.splitlines()) % 2 == 0
+
+
+def _part_files(root, conv):
+    return [(root / o).read_text(encoding="utf-8") for o in conv.outputs[1:]]
+
+
+def test_hard_cut_keeps_a_config_line_whole(root):
+    caps = dataclasses.replace(HARD_CAPS, split_chars=3000)
+    secret = "Zq9vT4mW8rK2pL7x"
+    p = root / "raw" / "big.json"
+    for pad in range(2800, 3000, 3):  # one of these puts a cut inside the line
+        data = {"s": {"a": "v" * pad, "db": {"password": secret}, "b": "w" * 6000}}
+        p.write_text(json.dumps(data), encoding="utf-8")
+        c = convert(root, p, SHA, caps)
+        lines = [ln for part in _part_files(root, c) for ln in part.splitlines()]
+        assert any(secret in ln for ln in lines), pad
+        assert not any("password" in ln and secret not in ln for ln in lines), pad
+
+
+def test_column0_yaml_comments_never_cut_inside_a_fence(root):
+    caps = dataclasses.replace(HARD_CAPS, split_chars=3000)
+    p = root / "raw" / "values.yaml"
+    for opts in range(6, 30):  # vary section sizes so a cut lands on a comment
+        text = "".join(
+            f"# ------ section {i} ------\nkey{i}:\n"
+            + "".join(f"  opt{j}: value-{j}\n" for j in range(opts))
+            for i in range(25)
+        )
+        p.write_text(text, encoding="utf-8")
+        c = convert(root, p, SHA, caps)
+        assert c.parts >= 2, opts
+        assert all(_fences_balanced(part) for part in _part_files(root, c)), opts
+
+
+def test_config_just_under_the_limit_splits_on_keys(root):
+    caps = dataclasses.replace(HARD_CAPS, split_chars=3000)
+    text = "".join(f"key{i}:\n  value: {'x' * 40}\n" for i in range(60))[:2950]
+    text = text[: text.rfind("\n") + 1]
+    p = root / "raw" / "near.yaml"
+    p.write_text(text, encoding="utf-8")
+    c = convert(root, p, SHA, caps)
+    for part in _part_files(root, c):
+        assert _fences_balanced(part)
+        assert "\n## key" in part

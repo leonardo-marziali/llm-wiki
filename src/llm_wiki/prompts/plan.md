@@ -36,9 +36,13 @@ fact it may write must be a claim in your plan.
 - `source` is the raw path given in the message, or another raw path that a
   candidate page already cites for the same fact.
 - `locator` points inside the source: `§2.3` for a heading, `slide 4`,
-  `Sheet1!A1:D20` (a sheet's `(row)` column gives the row numbers), `#p2 §4` for
-  a part of a split source. For an image source, name a region
+  `Sheet1!A1:D20` (a sheet's `(row)` column gives the row numbers), a key path
+  for a JSON or YAML source (`paths./users.get`, `spec.containers[0].image`),
+  `#p2 §4` for a part of a split source. For an image source, name a region
   (`region: top-left legend`) or a numbered marker (`marker 3`).
+- A JSON or YAML source is a config or a spec. Plan what it defines: components,
+  endpoints, resources, and settings with their values and defaults. Never copy
+  whole blocks.
 - For an image attached to a page, `source` stays the page and the locator ends
   with the image's name from the message: `§Login, image login-screen.png`, or
   `§Login, image login-screen.png, marker 3`. Name only images attached to this

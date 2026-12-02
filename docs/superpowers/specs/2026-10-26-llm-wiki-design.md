@@ -226,8 +226,13 @@ supersedes: []  superseded_by: null  related: []  tags: []
    deleted. A no-op ingest exits 0 with "nothing to do".
 3. **Convert** (`convert.py`):
    - `.md`/`.txt`: copied as-is.
-   - Supported formats are exactly: md/txt (including notes), images, pptx,
-     xlsx, csv, docx and PDF.
+   - Supported formats are exactly: md/txt (including notes), JSON/YAML, images,
+     pptx, xlsx, csv, docx and PDF.
+   - `.json`/`.yaml`/`.yml` (`structured.py`): the raw text in one fenced code
+     block. Over `split_chars`, one `##` section per top-level key: JSON values
+     re-indented, YAML raw with its comments. A section still over the limit is
+     hard-cut. A file that does not parse is converted as text and flagged
+     `invalid-structure`. YAML custom tags (`!Ref`) count as valid.
    - docx, pptx, xlsx, csv: MarkItDown; for pptx, python-pptx also extracts the
      speaker notes.
    - xlsx sheets over 200×30: CSV plus a profile instead of inline tables. Every
@@ -595,6 +600,20 @@ docs/superpowers/specs/2026-10-26-llm-wiki-design.md   (this design, committed)
    out of scope: it would strand pages in dropped sections. _Done 2026-11-27:
    1004 offline tests. No real run: the commands make no LLM call, so the cost
    was $0._
+
+10. **JSON and YAML sources:** `wiki ingest` takes `.json`, `.yaml` and `.yml`
+    configs and specs (OpenAPI, k8s, CI, settings), cited by key path. Data
+    exports as tables are out of scope. _Done 2026-12-02: 1029 offline tests. A
+    real run in a scratch wiki ingested a small OpenAPI YAML ($0.18) and a JSON
+    settings file ($0.07), one per run, with $0.25 total spend. Every claim
+    cited a key path (`paths./orders/{id}/cancel.post`, `queue.max_retries`) and
+    matched the source, and lint found 0 errors. The final review found that
+    splitting could cut a secret across two parts, cut inside a code fence at a
+    YAML comment, or leave a file just under the limit split without key
+    sections; all three are fixed. Left: an empty `.json` is flagged
+    `invalid-structure`; a split large JSON is re-serialised (`1.10` becomes
+    `1.1`, and duplicate keys are lost); a large top-level YAML list gets no key
+    sections._
 
 ## 12. Verification
 
