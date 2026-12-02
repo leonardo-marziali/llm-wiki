@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import images, sheets
+from . import images, sheets, structured
 from .caps import Caps
 from .errors import RefusedSource, UnsupportedFormat, WikiError
 
@@ -26,6 +26,7 @@ SUPPORTED = {
     ".csv",
     ".docx",
     ".pdf",
+    *structured.SUFFIXES,
 }
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
 NEVER_INGEST_SUFFIXES = (
@@ -273,7 +274,7 @@ def _image_body(raw_path: Path) -> str:
 
 
 def _convert_body(
-    raw_path: Path, suffix: str, source: str, sha: str, out_dir: Path
+    raw_path: Path, suffix: str, source: str, sha: str, out_dir: Path, caps: Caps
 ) -> tuple[str, str, list[str], list[Path]]:
     """(converter, body, flags, extra output files) for one supported source."""
     if suffix in (".md", ".txt"):
@@ -289,6 +290,11 @@ def _convert_body(
         return "sheets", body, ["large-sheet"] if csvs else [], csvs
     if suffix == ".pdf":
         converter, body, flags = _pdf(raw_path)
+        return converter, body, flags, []
+    if suffix in structured.SUFFIXES:
+        converter, body, flags = structured.to_markdown(
+            read_text(raw_path), suffix, caps.split_chars
+        )
         return converter, body, flags, []
     return "image", _image_body(raw_path), ["needs-vision"], []
 
@@ -337,7 +343,7 @@ def convert(
     source = _source_rel(root, raw_path)
     try:
         converter, body, flags, extra = _convert_body(
-            raw_path, suffix, source, sha, out_dir
+            raw_path, suffix, source, sha, out_dir, caps
         )
     except WikiError:
         raise

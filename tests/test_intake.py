@@ -135,6 +135,8 @@ def test_secret_redacted_in_all_outputs(root, make_pptx, make_csv):
     rows = [["name", "value", "note"]] + [[f"r{i}", str(i), ""] for i in range(210)]
     rows[150][2] = f"password={SECRET}"
     make_csv(root / "raw/docs/big.csv", rows)
+    write(root, "raw/docs/cfg.json", f'{{"db": {{"password": "{SECRET}"}}}}\n')
+    write(root, "raw/docs/cfg.yaml", f"db:\n  password: {SECRET}\n")
     m = Manifest.load(root)
     big = prepare_source(root, cfg, m, "raw/docs/big.md", TODAY)
     deck = prepare_source(root, cfg, m, "raw/docs/deck.pptx", TODAY)
@@ -148,9 +150,13 @@ def test_secret_redacted_in_all_outputs(root, make_pptx, make_csv):
     assert any(o.endswith(".notes.md") for o in deck.conversion.outputs)
     assert any(o.endswith(".csv") for o in sheet.conversion.outputs)
     assert sheet.redactions
+    for rel in ("raw/docs/cfg.json", "raw/docs/cfg.yaml"):
+        cfg_source = prepare_source(root, cfg, m, rel, TODAY)
+        assert cfg_source.status == "ready", rel
+        assert cfg_source.redactions, rel
     assert m.entries["raw/docs/big.md"].redactions == big.redactions
     files = converted(root)
-    assert len(files) >= 7
+    assert len(files) >= 9
     for name, text in files.items():
         assert SECRET not in text, name
 
@@ -214,13 +220,13 @@ def test_trust_unknown_name_fails(root):
 
 
 def test_unsupported_is_refused_not_fatal(root):
-    write(root, "raw/docs/data.json", "{}")
+    write(root, "raw/docs/data.xml", "<a/>")
     write(root, "raw/docs/prod.pem", "key")
     m = Manifest.load(root)
-    refused = prep(root, "raw/docs/data.json", manifest=m)
+    refused = prep(root, "raw/docs/data.xml", manifest=m)
     assert (refused.status, refused.conversion, refused.parts) == ("refused", None, [])
     assert "not supported" in refused.reason
-    assert m.entries["raw/docs/data.json"].status == "failed"
+    assert m.entries["raw/docs/data.xml"].status == "failed"
     pem = prep(root, "raw/docs/prod.pem", manifest=m)
     assert pem.status == "refused"
     assert m.entries["raw/docs/prod.pem"].status == "failed"

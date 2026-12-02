@@ -1,3 +1,6 @@
+import dataclasses
+import json
+
 import pytest
 
 from llm_wiki import images
@@ -128,10 +131,10 @@ def test_never_ingest_refused(root):
 
 
 def test_unsupported_format_raises(root):
-    p = root / "raw" / "x.json"
-    p.write_text("{}")
+    p = root / "raw" / "x.xml"
+    p.write_text("<a/>")
     with pytest.raises(
-        UnsupportedFormat, match=r"\.json is not supported; supported: .*\.pdf"
+        UnsupportedFormat, match=r"\.xml is not supported; supported: .*\.pdf"
     ):
         convert(root, p, SHA, HARD_CAPS)
     assert ".pdf" in SUPPORTED
@@ -279,3 +282,42 @@ def test_split_parts_carry_header_and_part_line(root):
         )
         assert f"part: {n}/{c.parts}\n---" in t
         assert len(t) <= 80_000
+
+
+@pytest.mark.parametrize(
+    ("name", "converter"),
+    [
+        ("c.json", "json"),
+        ("c.yaml", "yaml"),
+        ("c.yml", "yaml"),
+        ("C.JSON", "json"),
+        ("C.YML", "yaml"),
+    ],
+)
+def test_json_yaml_supported(root, name, converter):
+    raw = '{"name": "demo"}\n' if converter == "json" else "name: demo  # note\n"
+    p = root / "raw" / name
+    p.write_text(raw, encoding="utf-8")
+    c = convert(root, p, SHA, HARD_CAPS)
+    assert (c.converter, c.parts, c.flags) == (converter, 1, [])
+    assert f"```{converter}\n{raw}```\n" in out(root, c)
+
+
+def test_large_json_split_on_keys(root):
+    caps = dataclasses.replace(HARD_CAPS, split_chars=3000)
+    keys = [f"key{i}" for i in range(6)]
+    p = root / "raw" / "big.json"
+    p.write_text(json.dumps({k: "v" * 1500 for k in keys}), encoding="utf-8")
+    c = convert(root, p, SHA, caps)
+    assert c.parts >= 2
+    parts = [out_part(root, n) for n in range(1, c.parts + 1)]
+    assert all(len(text) <= 3000 for text in parts)
+    for k in keys:
+        assert any(f"## {k}\n" in text for text in parts), k
+
+
+def test_postman_environment_json_still_refused(root):
+    p = root / "raw" / "x.postman_environment.json"
+    p.write_text("{}")
+    with pytest.raises(RefusedSource, match="never ingested"):
+        convert(root, p, SHA, HARD_CAPS)
