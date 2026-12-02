@@ -603,7 +603,17 @@ docs/superpowers/specs/2026-10-26-llm-wiki-design.md   (this design, committed)
 
 10. **JSON and YAML sources:** `wiki ingest` takes `.json`, `.yaml` and `.yml`
     configs and specs (OpenAPI, k8s, CI, settings), cited by key path. Data
-    exports as tables are out of scope.
+    exports as tables are out of scope. _Done 2026-12-02: 1029 offline tests. A
+    real run in a scratch wiki ingested a small OpenAPI YAML ($0.18) and a JSON
+    settings file ($0.07), one per run, with $0.25 total spend. Every claim
+    cited a key path (`paths./orders/{id}/cancel.post`, `queue.max_retries`) and
+    matched the source, and lint found 0 errors. The final review found that
+    splitting could cut a secret across two parts, cut inside a code fence at a
+    YAML comment, or leave a file just under the limit split without key
+    sections; all three are fixed. Left: an empty `.json` is flagged
+    `invalid-structure`; a split large JSON is re-serialised (`1.10` becomes
+    `1.1`, and duplicate keys are lost); a large top-level YAML list gets no key
+    sections._
 
 ## 12. Verification
 
