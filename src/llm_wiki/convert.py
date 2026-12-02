@@ -195,8 +195,9 @@ def _split_section(section: str, limit: int) -> list[str]:
             if cur:
                 out.append(cur)
                 cur = ""
-            out.append(piece[:limit])
-            piece = piece[limit:]
+            cut = piece.rfind("\n", 0, limit) + 1 or limit  # keep lines whole
+            out.append(piece[:cut])
+            piece = piece[cut:]
         if len(cur) + len(piece) > limit:
             out.append(cur)
             cur = ""
@@ -206,19 +207,36 @@ def _split_section(section: str, limit: int) -> list[str]:
     return out
 
 
-def _split(text: str, limit: int) -> list[str]:
+def _fence_marker(line: str) -> str:
+    """The backtick run that opens or closes a code fence on ``line``, else ""."""
+    run = line[: len(line) - len(line.lstrip("`"))]
+    return run if len(run) >= 3 else ""
+
+
+def _sections(text: str) -> list[str]:
+    """Cut ``text`` before each `# `/`## ` heading that is not inside a code fence."""
     sections: list[str] = []
     cur: list[str] = []
+    fence = ""  # the open fence's marker; a `# ` line inside a fence is code
     for line in text.splitlines(keepends=True):
-        if (line.startswith(("# ", "## "))) and cur:
+        marker = _fence_marker(line)
+        if not fence and marker:
+            fence = marker
+        elif fence and marker.startswith(fence) and not line.strip("`\n\r "):
+            fence = ""
+        elif not fence and line.startswith(("# ", "## ")) and cur:
             sections.append("".join(cur))
             cur = []
         cur.append(line)
     if cur:
         sections.append("".join(cur))
+    return sections
+
+
+def _split(text: str, limit: int) -> list[str]:
     parts: list[str] = []
     cur_part = ""
-    for section in sections:
+    for section in _sections(text):
         for piece in _split_section(section, limit):
             if cur_part and len(cur_part) + len(piece) > limit:
                 parts.append(cur_part)
@@ -292,11 +310,17 @@ def _convert_body(
         converter, body, flags = _pdf(raw_path)
         return converter, body, flags, []
     if suffix in structured.SUFFIXES:
+        head = _header(source, sha, structured.converter_for(suffix))
         converter, body, flags = structured.to_markdown(
-            read_text(raw_path), suffix, caps.split_chars
+            read_text(raw_path), suffix, _part_limit(head, caps)
         )
         return converter, body, flags, []
     return "image", _image_body(raw_path), ["needs-vision"], []
+
+
+def _part_limit(head: str, caps: Caps) -> int:
+    """Room for a part's body: split_chars less its header and the part line."""
+    return max(caps.split_chars - len(head) - 32, 1)
 
 
 def _write_outputs(
@@ -318,7 +342,7 @@ def _write_outputs(
     primary = out_dir / f"{sha}.md"
     primary.write_text(text, encoding="utf-8")
     outputs = [primary]
-    limit = max(caps.split_chars - len(head) - 32, 1)
+    limit = _part_limit(head, caps)
     chunks = split(body, limit) if split else []
     if len(chunks) <= 1 and len(text) <= caps.split_chars:
         return outputs, text, 1

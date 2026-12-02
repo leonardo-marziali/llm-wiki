@@ -99,8 +99,12 @@ def _parse(text: str, lang: str) -> tuple[bool, Any]:
             return True, json.loads(text)
         # _AnyTagLoader is a SafeLoader: unknown tags build plain data, never objects
         return True, list(yaml.load_all(text, Loader=_AnyTagLoader))
-    except (ValueError, RecursionError, yaml.YAMLError):
+    except Exception:  # noqa: BLE001  any loader failure is a flag, never a refusal
         return False, None
+
+
+def converter_for(suffix: str) -> str:
+    return "json" if suffix == ".json" else "yaml"
 
 
 def to_markdown(text: str, suffix: str, limit: int) -> tuple[str, str, list[str]]:
@@ -110,12 +114,13 @@ def to_markdown(text: str, suffix: str, limit: int) -> tuple[str, str, list[str]
     ``## <key>`` section per top-level key, which the converted-text splitter
     cuts at. A file that does not parse is kept whole and flagged.
     """
-    lang = "json" if suffix == ".json" else "yaml"
+    lang = converter_for(suffix)
     ok, data = _parse(text, lang)
+    small = fence_block(text, lang)
     if not ok:
-        return lang, fence_block(text, lang), [INVALID_FLAG]
-    if len(text) > limit:
+        return lang, small, [INVALID_FLAG]
+    if len(small) > limit:
         body = _json_sections(data, limit) if lang == "json" else _yaml_sections(text)
         if body is not None:
             return lang, body, []
-    return lang, fence_block(text, lang), []
+    return lang, small, []

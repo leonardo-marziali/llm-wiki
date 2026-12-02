@@ -100,3 +100,9 @@ def test_heading_collapses_newlines():
     obj = {"a\nb": "v" * 50, "c": "w" * 50}
     _, body, _ = to_markdown(json.dumps(obj), ".json", 20)
     assert "## a b\n" in body.splitlines(keepends=True)
+
+
+def test_any_loader_error_is_flagged_not_raised():
+    assert to_markdown("a: !!timestamp foo\n", ".yaml", 1000)[2] == [
+        "invalid-structure"
+    ]
