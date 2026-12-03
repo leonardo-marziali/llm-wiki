@@ -201,6 +201,22 @@ def test_prepare_records_members_and_attaches_them_in_link_order(wiki, shots):
     assert entry.members[0].sha256 == digest(wiki / "raw/page/c.png")
 
 
+def test_prepare_attaches_linked_svg(wiki):
+    (wiki / "raw/page").mkdir(parents=True)
+    (wiki / "raw/page/diagram.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">'
+        '<rect width="200" height="100" fill="black"/></svg>',
+        encoding="utf-8",
+    )
+    (wiki / "raw/page.md").write_text("![](diagram.svg)\n", encoding="utf-8")
+    p, m = prep(wiki, "raw/page.md")
+    assert p.ignored_images == []
+    assert [i.name for i in p.images[p.parts[0]]] == ["diagram.svg"]
+    entry = m.entries["raw/page.md"]
+    assert entry.members is not None
+    assert [x.path for x in entry.members] == ["raw/page/diagram.svg"]
+
+
 def test_prepare_markdown_without_images_records_none_and_sends_none(wiki):
     (wiki / "raw/page.md").write_text("# Plain\n", encoding="utf-8")
     p, m = prep(wiki, "raw/page.md")
