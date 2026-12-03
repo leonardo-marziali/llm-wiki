@@ -590,3 +590,17 @@ def test_vision_probe_skipped_when_claude_missing(monkeypatch, tmp_path):
     monkeypatch.delenv("LLM_WIKI_CLAUDE", raising=False)
     monkeypatch.setenv("PATH", str(tmp_path))
     assert "vision" not in [c.name for c in run_doctor(S, probe=True)]
+
+
+def test_doctor_svg_ok(fake_claude):
+    res = _doctor("--no-probe")
+    assert _by_name(res)["svg"]["status"] == "ok"
+
+
+def test_doctor_svg_warns_without_libcairo(fake_claude, monkeypatch):
+    monkeypatch.setattr("llm_wiki.svg.unavailable", lambda: "no library called cairo")
+    res = _doctor("--no-probe")
+    svg = _by_name(res)["svg"]
+    assert svg["status"] == "warn"
+    assert "libcairo" in svg["detail"]
+    assert res.exit_code == 0

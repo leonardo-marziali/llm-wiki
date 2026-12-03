@@ -13,6 +13,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
 
+from llm_wiki import svg
 from llm_wiki.claude import (
     HIDDEN_FLAGS,
     REQUIRED_FLAGS,
@@ -164,6 +165,18 @@ def offline_checks() -> list[Check]:
         )
     else:
         checks.append(Check("docling", "ok", "installed"))
+    reason = svg.unavailable()
+    if reason is None:
+        checks.append(Check("svg", "ok", "cairosvg renders"))
+    else:
+        checks.append(
+            Check(
+                "svg",
+                "warn",
+                f"cannot render SVG ({reason}): SVG sources are refused; "
+                "install libcairo",
+            )
+        )
     if shutil.which("gitleaks", path=env.get("PATH")) is None:
         checks.append(
             Check("gitleaks", "warn", "not on PATH: regex secret screening only")

@@ -4,10 +4,10 @@
 [![Python](https://img.shields.io/pypi/pyversions/llm-wiki-tool)](https://pypi.org/p/llm-wiki-tool)
 
 `wiki` keeps small, capped, LLM-maintained wikis that coding agents read. You
-drop source files (documents, slides, sheets, PDFs, images, notes) into a wiki;
-`wiki ingest` has headless Claude Code plan and write cited pages on a branch,
-and you accept or reject the result at one gate. Agents read the wiki through
-the read-only `wiki-lookup` skill, at no LLM cost.
+drop source files (documents, slides, sheets, PDFs, images, Mermaid and SVG
+diagrams, notes) into a wiki; `wiki ingest` has headless Claude Code plan and
+write cited pages on a branch, and you accept or reject the result at one gate.
+Agents read the wiki through the read-only `wiki-lookup` skill, at no LLM cost.
 
 ## Requirements
 
@@ -16,6 +16,8 @@ the read-only `wiki-lookup` skill, at no LLM cost.
   a terminal and saves them in the new repo only
 - [Claude Code](https://code.claude.com) logged in with a subscription
   (`claude /login`); `wiki` never uses an API key
+- The system library libcairo, to ingest `.svg` files; `wiki doctor` checks it.
+  Mermaid files (`.mmd`, `.mermaid`) need nothing extra
 
 ## Install
 
