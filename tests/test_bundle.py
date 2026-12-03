@@ -41,7 +41,7 @@ def test_image_links_keep_parentheses_and_spaces():
 def test_local_links_names_and_ignored():
     links, ignored = local_links(
         "![](https://x.io/a.png)\n![](//cdn/b.png)\n![](data:image/png;base64,AA)\n"
-        "![](/abs/c.png)\n![](d.svg)\n![](Sub/My%20Shot.PNG?version=1&x=2#frag)\n"
+        "![](/abs/c.png)\n![](d.bmp)\n![](Sub/My%20Shot.PNG?version=1&x=2#frag)\n"
     )
     assert [(ln.path, ln.name) for ln in links] == [("Sub/My Shot.PNG", "my-shot.png")]
     assert ignored == [
@@ -49,7 +49,7 @@ def test_local_links_names_and_ignored():
         "remote: //cdn/b.png",
         "remote: data:image/png;base64,AA",
         "remote: /abs/c.png",
-        "not an image type: d.svg",
+        "not an image type: d.bmp",
     ]
 
 

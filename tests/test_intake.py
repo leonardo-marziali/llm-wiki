@@ -490,3 +490,19 @@ def test_src_page_field_is_optional(root):
     # an older manifest without src_page still loads
     m = Manifest.load(root)
     assert m.entries[RAW_REL].src_page is None
+
+
+def test_svg_label_secret_redacted(root):
+    write(
+        root,
+        "raw/docs/net.svg",
+        "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='100'>"
+        f"<text x='5' y='20'>password: {SECRET}</text></svg>",
+    )
+    res = prep(root, "raw/docs/net.svg")
+    assert res.status == "ready"
+    assert res.redactions
+    files = converted(root)
+    assert files
+    for name, text in files.items():
+        assert SECRET not in text, name

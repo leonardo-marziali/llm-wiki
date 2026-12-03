@@ -369,3 +369,43 @@ def test_config_just_under_the_limit_splits_on_keys(root):
     for part in _part_files(root, c):
         assert _fences_balanced(part)
         assert "\n## key" in part
+
+
+def _svg(root, name, body, size="width='200' height='100'"):
+    p = root / "raw" / name
+    p.write_text(
+        f"<svg xmlns='http://www.w3.org/2000/svg' {size}>{body}</svg>",
+        encoding="utf-8",
+    )
+    return p
+
+
+def test_svg_body_lists_labels(root):
+    p = _svg(root, "a.svg", "<text x='5' y='20'>Billing</text>")
+    c = convert(root, p, SHA, HARD_CAPS)
+    assert c.converter == "svg"
+    assert c.flags == ["needs-vision"]
+    text = out(root, c)
+    assert "200x100" in text
+    assert "Text in the image:" in text
+    assert "- Billing" in text
+
+
+def test_svg_tiny_refused(root):
+    p = _svg(root, "t.svg", "<rect width='5' height='5'/>", "width='16' height='16'")
+    with pytest.raises(RefusedSource, match="image too small"):
+        convert(root, p, SHA, HARD_CAPS)
+
+
+def test_svg_without_labels(root):
+    p = _svg(root, "n.svg", "<rect width='50' height='50'/>")
+    text = out(root, convert(root, p, SHA, HARD_CAPS))
+    assert "Text in the image: (no text labels)" in text
+
+
+def test_triage_svg(root):
+    p = _svg(root, "s.svg", "<rect x='10' y='10' width='80' height='40'/>")
+    a = images.triage(p)
+    assert (a.width, a.height) == (200, 100)
+    assert a.reason is None
+    assert a.phash == images.triage(p).phash

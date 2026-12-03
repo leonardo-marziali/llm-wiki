@@ -970,3 +970,20 @@ def test_interrupt_kills_grandchild(tmp_path, monkeypatch):
     finally:
         if _alive(pid):
             os.kill(pid, 9)
+
+
+def test_prepare_for_vision_svg(tmp_path):
+    from PIL import Image
+
+    src = tmp_path / "big.svg"
+    src.write_text(
+        "<svg xmlns='http://www.w3.org/2000/svg' width='3000' height='1500'>"
+        "<rect x='100' y='100' width='800' height='600'/></svg>",
+        encoding="utf-8",
+    )
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    out = prepare_for_vision(src, out_dir)
+    assert out.suffix == ".png"
+    with Image.open(out) as im:
+        assert max(im.size) <= 1568

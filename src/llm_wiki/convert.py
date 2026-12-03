@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import images, sheets, structured
+from . import images, sheets, structured, svg
 from .caps import Caps
 from .errors import RefusedSource, UnsupportedFormat, WikiError
 
@@ -21,6 +21,7 @@ SUPPORTED = {
     ".jpeg",
     ".gif",
     ".webp",
+    ".svg",
     ".pptx",
     _XLSX,
     ".csv",
@@ -28,7 +29,7 @@ SUPPORTED = {
     ".pdf",
     *structured.SUFFIXES,
 }
-IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}
 NEVER_INGEST_SUFFIXES = (
     ".publishsettings",
     ".postman_environment.json",
@@ -291,6 +292,13 @@ def _image_body(raw_path: Path) -> str:
     )
 
 
+def _svg_labels_block(raw_path: Path) -> str:
+    found = svg.labels(raw_path)
+    if not found:
+        return "\nText in the image: (no text labels)\n"
+    return "\nText in the image:\n\n" + "".join(f"- {t}\n" for t in found)
+
+
 def _convert_body(
     raw_path: Path, suffix: str, source: str, sha: str, out_dir: Path, caps: Caps
 ) -> tuple[str, str, list[str], list[Path]]:
@@ -315,6 +323,9 @@ def _convert_body(
             read_text(raw_path), suffix, _part_limit(head, caps)
         )
         return converter, body, flags, []
+    if suffix == ".svg":
+        body = _image_body(raw_path) + _svg_labels_block(raw_path)
+        return "svg", body, ["needs-vision"], []
     return "image", _image_body(raw_path), ["needs-vision"], []
 
 
