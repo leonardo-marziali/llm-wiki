@@ -38,11 +38,12 @@ fact it may write must be a claim in your plan.
 - `locator` points inside the source: `§2.3` for a heading, `slide 4`,
   `Sheet1!A1:D20` (a sheet's `(row)` column gives the row numbers), a key path
   for a JSON or YAML source (`paths./users.get`, `spec.containers[0].image`),
-  `#p2 §4` for a part of a split source, `lines 12–20` or a node id (`OrderSvc`)
-  for a Mermaid source (a small file has no `lines` header: count lines from the
-  file's own first line). For an image source, name a region
-  (`region: top-left legend`), a numbered marker (`marker 3`) or, for an SVG
-  source, a label listed under "Text in the image:".
+  `#p2 §4` for a part of a split source. Cite a Mermaid source by node id
+  (`node OrderSvc`) or by an edge between node ids (`edge Client -> Gateway`).
+  Use `lines 12–20` only when you copy it from the `## lines 12–20` heading of a
+  split source's section. Never work out line numbers yourself. For an image
+  source, name a region (`region: top-left legend`), a numbered marker
+  (`marker 3`) or, for an SVG source, a label listed under "Text in the image:".
 - A JSON or YAML source is a config or a spec. Plan what it defines: components,
   endpoints, resources, and settings with their values and defaults. Never copy
   whole blocks.
