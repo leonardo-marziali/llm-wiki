@@ -207,3 +207,14 @@ Plain links to local images now count as part of their page. After upgrading:
   delete the old image sources. Deleting first loses the picture from the page.
 - A link can show as `missing:` when its image sits in `raw/` as its own source
   under a slugged name. Ingesting the folder again resolves it.
+
+SVG and Mermaid files are now sources. After upgrading:
+
+- A page that links an SVG already in `raw/` runs once more on the next
+  `wiki ingest`, even when nothing was edited. This is a one-time paid re-run,
+  like the one for image links above.
+- An older version refused `.svg`, `.mmd` and `.mermaid` files. They are not
+  retried by themselves, and dropping the same file into `inbox/` again leaves
+  it there ("refused before"). To retry one, change its bytes (add a blank line
+  at the end), then drop it into `inbox/` or save it over its copy in `raw/`.
+  The next `wiki ingest` takes it.

@@ -119,6 +119,16 @@ def test_labels(tmp_path):
     assert svg.labels(path) == ["Order flow", "API Gateway", "Orders DB", "Queue"]
 
 
+def test_labels_break_and_siblings_keep_words_apart(tmp_path):
+    path = _write(
+        tmp_path,
+        f"<svg {NS}><foreignObject><div><p>Order<br/>Service</p></div>"
+        "</foreignObject><foreignObject><div><span>A</span><span>B</span></div>"
+        "</foreignObject></svg>",
+    )
+    assert svg.labels(path) == ["Order Service", "A B"]
+
+
 def test_labels_parse_error_is_empty(tmp_path):
     assert svg.labels(_write(tmp_path, b"<svg")) == []
 

@@ -94,7 +94,7 @@ def render(path: Path) -> Image.Image:
 
 
 def _text(el: ET.Element) -> str:
-    return " ".join("".join(el.itertext()).split())
+    return " ".join(" ".join(el.itertext()).split())
 
 
 def labels(path: Path) -> list[str]:

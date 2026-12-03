@@ -414,8 +414,9 @@ untrusted data.
   their values and defaults. Cite by key path (`paths./users.get`).
 - A Mermaid source or an SVG diagram is a diagram. Extract its components and
   flows as `A -> B: label`, and never copy the whole diagram. Cite a Mermaid
-  source by `lines N–M` or node id. Labels an SVG lists as text count as text;
-  facts read only from its picture are `low`.
+  source by `lines N–M` (counted from the file's own first line) or by node id.
+  The labels under "Text in the image:" help you copy an SVG's names exactly.
+  Every fact from an SVG source is `low`.
 - A large sheet arrives as a CSV plus a `.profile.md` summary. Cite the sheet
   and range from the raw file.
 - A PDF flagged `needs-vision` has a thin text layer. Extract only what the text
