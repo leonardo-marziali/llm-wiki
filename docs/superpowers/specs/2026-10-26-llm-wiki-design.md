@@ -626,7 +626,22 @@ docs/superpowers/specs/2026-10-26-llm-wiki-design.md   (this design, committed)
 11. **Mermaid and SVG sources:** `wiki ingest` takes `.mmd`/`.mermaid` diagram
     code and `.svg` diagrams, both diagrams-as-code exports and hand-drawn ones.
     An SVG is drawn as a PNG for vision and its labels go in the converted text.
-    SVGs linked from a page become members.
+    SVGs linked from a page become members. _Done 2026-12-03: 1059 offline
+    tests. A real run in a scratch wiki spent $0.71 in total. `wiki doctor`
+    passed with the new `svg` check ($0.05). The run ingested a `.mmd` flowchart
+    ($0.19), a Mermaid-style SVG with `<foreignObject>` labels ($0.08), a
+    hand-drawn SVG ($0.10) and a page that links an SVG ($0.13), one per run.
+    Lint found 0 errors. The hand-drawn SVG's zone membership was read from the
+    layout alone. The page cited its SVG as an image locator and flagged a real
+    contradiction. The run found that the model counted Mermaid lines wrong (off
+    by 2), so Mermaid locators are now a node id or an edge
+    (`edge Client -> Gateway`); a re-run cited every edge exactly ($0.16). The
+    final review found that the prompt let SVG facts be `high` while the
+    validator forces `low`, and that labels ran words together across `<br/>`;
+    both are fixed. Left: cairosvg crashes on a dangling reference (an undefined
+    `marker-end`), so such an SVG is refused as unreadable; a page's linked SVGs
+    get no label list; an image embedded in an SVG has no pixel cap of its own;
+    a source an older version refused is retried only after its bytes change._
 
 ## 12. Verification
 
