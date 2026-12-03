@@ -409,3 +409,36 @@ def test_triage_svg(root):
     assert (a.width, a.height) == (200, 100)
     assert a.reason is None
     assert a.phash == images.triage(p).phash
+
+
+@pytest.mark.parametrize("suffix", [".mmd", ".mermaid"])
+def test_mmd_and_mermaid_supported(root, suffix):
+    p = root / "raw" / f"flow{suffix}"
+    p.write_text("flowchart LR\n  A-->B\n", encoding="utf-8")
+    c = convert(root, p, SHA, HARD_CAPS)
+    assert c.converter == "mermaid"
+    assert c.flags == []
+    assert "```mermaid\n" in out(root, c)
+
+
+def test_large_mmd_parts_keep_fences_whole(root):
+    caps = dataclasses.replace(HARD_CAPS, split_chars=3000)
+    p = root / "raw" / "big.mmd"
+    text = "flowchart LR\n" + "".join(f"  N{i}-->N{i + 1}\n" for i in range(600))
+    p.write_text(text, encoding="utf-8")
+    c = convert(root, p, SHA, caps)
+    assert c.parts > 1
+    for part in _part_files(root, c):
+        assert _fences_balanced(part)
+
+
+def test_mmd_with_one_huge_line_keeps_fences_whole(root):
+    caps = dataclasses.replace(HARD_CAPS, split_chars=3000)
+    p = root / "raw" / "wide.mmd"
+    text = "flowchart LR\n  A-->B\n" + "  C[" + "x" * 5000 + "]\n  D-->E\n"
+    p.write_text(text, encoding="utf-8")
+    c = convert(root, p, SHA, caps)
+    assert c.parts > 1
+    for part in _part_files(root, c):
+        assert _fences_balanced(part)
+        assert len(part) <= caps.split_chars

@@ -28,6 +28,7 @@ SUPPORTED = {
     ".docx",
     ".pdf",
     *structured.SUFFIXES,
+    *structured.MERMAID_SUFFIXES,
 }
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}
 NEVER_INGEST_SUFFIXES = (
@@ -323,6 +324,10 @@ def _convert_body(
             read_text(raw_path), suffix, _part_limit(head, caps)
         )
         return converter, body, flags, []
+    if suffix in structured.MERMAID_SUFFIXES:
+        head = _header(source, sha, "mermaid")
+        body = structured.mermaid_body(read_text(raw_path), _part_limit(head, caps))
+        return "mermaid", body, [], []
     if suffix == ".svg":
         body = _image_body(raw_path) + _svg_labels_block(raw_path)
         return "svg", body, ["needs-vision"], []

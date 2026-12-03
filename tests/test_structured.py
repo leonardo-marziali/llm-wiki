@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from llm_wiki.structured import to_markdown
+from llm_wiki.structured import mermaid_body, to_markdown
 
 
 def headings(body: str) -> list[str]:
@@ -106,3 +106,54 @@ def test_any_loader_error_is_flagged_not_raised():
     assert to_markdown("a: !!timestamp foo\n", ".yaml", 1000)[2] == [
         "invalid-structure"
     ]
+
+
+def test_mermaid_small_one_fence():
+    assert (
+        mermaid_body("flowchart LR\n  A-->B\n", 1000)
+        == "```mermaid\nflowchart LR\n  A-->B\n```\n"
+    )
+
+
+def test_mermaid_backticks_lengthen_fence():
+    body = mermaid_body('flowchart LR\n  A["```"]\n', 1000)
+    assert body.startswith("````mermaid\n")
+    assert body.endswith("\n````\n")
+
+
+def test_mermaid_large_line_sections():
+    lines = [f"N{i}-->N{i + 1}" for i in range(400)]
+    limit = 2000
+    body = mermaid_body("\n".join(lines) + "\n", limit)
+    sections = re.split(r"^## ", body, flags=re.MULTILINE)[1:]
+    assert len(sections) > 1
+    expected_start = 1
+    seen: list[str] = []
+    for sec in sections:
+        m = re.match(r"lines (\d+)\u2013(\d+)\n", sec)
+        assert m
+        a, b = int(m[1]), int(m[2])
+        assert a == expected_start
+        expected_start = b + 1
+        fenced = re.search(r"```mermaid\n(.*)\n```\n", sec, re.DOTALL)
+        assert fenced
+        chunk = fenced[1].split("\n")
+        assert len(chunk) == b - a + 1
+        assert len(fenced[1]) <= limit // 2
+        seen += chunk
+    assert expected_start == 401
+    assert seen == lines
+
+
+def test_mermaid_huge_line_cut_into_sections_within_limit():
+    limit = 2000
+    text = "A-->B\n" + "C[" + "x" * 5000 + "]\n" + "D-->E\n"
+    body = mermaid_body(text, limit)
+    sections = re.split(r"^## ", body, flags=re.MULTILINE)[1:]
+    assert all(len(sec) <= limit for sec in sections)
+    heads = [sec.split("\n", 1)[0] for sec in sections]
+    assert heads.count("lines 2\u20132") > 1
+    assert heads[0] == "lines 1\u20131" and heads[-1] == "lines 3\u20133"
+    found = [re.search(r"```mermaid\n(.*)\n```\n", s, re.DOTALL) for s in sections]
+    rebuilt = "".join(m.group(1) for m in found if m)
+    assert rebuilt.replace("\n", "") == text.replace("\n", "")
