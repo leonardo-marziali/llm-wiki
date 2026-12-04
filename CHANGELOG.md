@@ -2,6 +2,25 @@
 
 <!-- version list -->
 
+## v0.9.0 (2026-12-04)
+
+### Features
+
+- Add `wiki status --all --brief` and use it in the wiki-lookup skill
+  ([#18](https://github.com/leonardo-marziali/llm-wiki/pull/18),
+  [`23593e5`](https://github.com/leonardo-marziali/llm-wiki/commit/23593e54346c01e5c18f6bd377064a2bd8c9d6e5))
+
+- Add wiki status --all --brief and lighten read-command imports
+  ([#18](https://github.com/leonardo-marziali/llm-wiki/pull/18),
+  [`23593e5`](https://github.com/leonardo-marziali/llm-wiki/commit/23593e54346c01e5c18f6bd377064a2bd8c9d6e5))
+
+### Performance Improvements
+
+- Import PIL, imagehash, openpyxl and rapidfuzz only where used
+  ([#18](https://github.com/leonardo-marziali/llm-wiki/pull/18),
+  [`23593e5`](https://github.com/leonardo-marziali/llm-wiki/commit/23593e54346c01e5c18f6bd377064a2bd8c9d6e5))
+
+
 ## v0.8.0 (2026-12-04)
 
 ### Bug Fixes
