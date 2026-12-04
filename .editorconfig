@@ -23,5 +23,8 @@ indent_size = 4
 # Markdown prose and skips tables and code blocks. Prettier wraps prose at 80
 # (.prettierrc.json) but pads table rows to the widest cell and cannot wrap
 # them, so an EditorConfig limit here would always fail on tables.
+# Prettier also indents a numbered item's continuation lines to the item text
+# (3 spaces after "1.", 4 after "10."), so no fixed indent_size fits Markdown.
 [*.md]
+indent_size = unset
 max_line_length = off
