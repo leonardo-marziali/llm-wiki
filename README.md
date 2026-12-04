@@ -47,8 +47,11 @@ of wiki directories separated by the platform path separator. Running
 `wiki init` on an existing or cloned wiki only registers it.
 
 Claude Code asks once before it runs the skill. Once you approve, the skill's
-own `allowed-tools` cover `wiki status`, `wiki search` and reading pages. To
-skip the prompt, for example in headless `claude -p` runs, add
+own `allowed-tools` cover `wiki status`, `wiki search` and reading pages. The
+skill lists the wikis with `wiki status --all --brief`, which reads only each
+`wiki.toml`, so it stays fast however many wikis you have. A skill installed by
+an older version runs the full `status --all`; run `wiki skill install` again to
+refresh it. To skip the prompt, for example in headless `claude -p` runs, add
 `"Skill(wiki-lookup)"` to `permissions.allow` in your Claude Code settings.
 
 To make one repo prefer a wiki, run
@@ -63,6 +66,7 @@ marked block into `<repo>/CLAUDE.md`.
 | `wiki ingest`        | Ingest the inbox, paths or `--note` text, then one gate          |
 | `wiki search`        | Ranked page search for agents (`--format json`, repeat `--wiki`) |
 | `wiki status`        | Usage against caps, stale pages, pending and quarantined         |
+| `wiki status --all`  | Every known wiki; `--brief`: only name, path, description        |
 | `wiki lint`          | Deterministic checks of pages, links, citations and caps         |
 | `wiki lint --deep`   | Also a sampled LLM pass; writes `.wiki/reports/lint-<date>.md`   |
 | `wiki lint --fix`    | Repair the findings on a branch, then one gate (`--yes`)         |

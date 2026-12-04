@@ -195,3 +195,54 @@ def test_status_counts_a_page_and_its_images_as_one_source(tmp_path, make_png):
     make_png(root / "raw/guide/b.png", rects=((0, 0, 9, 9),))
     res = wiki_status(WikiRef(name="w", path=root, origin="path"))
     assert res.pending == {"new": 1, "changed": 0, "deleted": 0}
+
+
+def test_status_all_brief_lists_name_path_description(tmp_path, monkeypatch):
+    from llm_wiki.manifest import Manifest
+
+    init(tmp_path / "one", "one")
+    (tmp_path / "envw").mkdir()
+    init(tmp_path / "envw", "envw")
+    reg = tmp_path / "home" / "wikis.toml"
+    reg.write_text(
+        "".join(
+            ln for ln in reg.read_text().splitlines(True) if not ln.startswith('"envw"')
+        )
+    )
+    monkeypatch.setenv("LLM_WIKI_PATH", str(tmp_path / "envw"))
+
+    def no_scan(*a, **k):
+        raise AssertionError("--brief must not scan raw/")
+
+    monkeypatch.setattr(Manifest, "scan", no_scan)
+    monkeypatch.chdir(tmp_path)
+    res = runner.invoke(app, ["status", "--all", "--brief", "--format", "json"])
+    assert res.exit_code == 0, res.output
+    rows = json.loads(res.output)
+    assert {r["name"] for r in rows} == {"one", "envw"}
+    for r in rows:
+        assert set(r) == {"name", "path", "description"}
+    res = runner.invoke(app, ["status", "--all", "--brief"])
+    assert res.exit_code == 0, res.output
+    assert f"one  {(tmp_path / 'one').resolve()}  — " in res.output
+    assert "pages" not in res.output
+
+
+def test_status_all_brief_survives_broken_wiki(tmp_path, monkeypatch):
+    init(tmp_path / "good", "good")
+    init(tmp_path / "bad", "bad")
+    (tmp_path / "bad" / "wiki.toml").write_text("not = [valid", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    res = runner.invoke(app, ["status", "--all", "--brief", "--format", "json"])
+    assert res.exit_code == 0, res.output
+    rows = {r["name"]: r for r in json.loads(res.output)}
+    assert "error" in rows["bad"]
+    assert "description" in rows["good"]
+
+
+def test_status_brief_needs_all(tmp_path, monkeypatch):
+    init(tmp_path / "demo", "demo")
+    monkeypatch.chdir(tmp_path / "demo")
+    res = runner.invoke(app, ["status", "--brief"])
+    assert res.exit_code == 2
+    assert "--brief needs --all" in res.stderr

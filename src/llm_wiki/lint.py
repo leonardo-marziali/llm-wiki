@@ -8,8 +8,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 from urllib.parse import unquote
 
-from rapidfuzz import fuzz
-
 from llm_wiki.caps import Caps
 from llm_wiki.config import WikiConfig
 from llm_wiki.errors import WikiError
@@ -634,6 +632,8 @@ def _duplicate_ids(valid: list[Page]) -> list[Finding]:
 
 
 def _duplicate_titles(valid: list[Page]) -> list[Finding]:
+    from rapidfuzz import fuzz  # lazy: `status` imports lint for one constant
+
     out: list[Finding] = []
     titles = [
         (p, p.fm.title)

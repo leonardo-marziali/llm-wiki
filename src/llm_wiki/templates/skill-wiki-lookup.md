@@ -22,11 +22,11 @@ under `<wiki>/raw/`. Read pages; never write, edit or move anything in a wiki.
 
 ## Steps
 
-1. Run `wiki status --all --format json`. Each row has the wiki `name`, `path`
-   and `description`. Pick every wiki whose description fits the question, at
-   most 3. When the repo's `CLAUDE.md` names a preferred wiki, use that one, and
-   add another only when the question reaches outside it. When no wiki fits,
-   answer "not in wiki" (see below).
+1. Run `wiki status --all --brief --format json`. Each row has the wiki `name`,
+   `path` and `description`. Pick every wiki whose description fits the
+   question, at most 3. When the repo's `CLAUDE.md` names a preferred wiki, use
+   that one, and add another only when the question reaches outside it. When no
+   wiki fits, answer "not in wiki" (see below).
 2. In each picked wiki, read `<path>/wiki/index.md`, then the `_index.md` of the
    section that fits.
 3. Run one search over all picked wikis, with one `--wiki` per wiki:

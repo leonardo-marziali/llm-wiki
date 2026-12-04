@@ -2,17 +2,22 @@
 
 Nothing is fetched while rendering: only `data:` URLs resolve. cairosvg is
 imported inside the functions because importing it loads libcairo, which may
-be missing.
+be missing. PIL is imported there too, to keep numpy out of commands that never
+render.
 """
+
+from __future__ import annotations
 
 import io
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from types import SimpleNamespace
-
-from PIL import Image
+from typing import TYPE_CHECKING
 
 from llm_wiki.errors import RefusedSource
+
+if TYPE_CHECKING:
+    from PIL import Image
 
 _PROBE = b'<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"/>'
 
@@ -50,7 +55,7 @@ def _natural_size(tree) -> tuple[float, float]:
 def _render_bytes(data: bytes) -> Image.Image:
     from cairosvg import surface
 
-    from llm_wiki.images import VISION_MAX_SIDE  # lazy: images imports svg
+    from llm_wiki.images import VISION_MAX_SIDE, pil  # lazy: images imports svg
 
     # cairosvg.svg2png takes no url_fetcher, so build the tree and surface here.
     tree = _tree(data)
@@ -66,7 +71,7 @@ def _render_bytes(data: bytes) -> Image.Image:
         background_color="white",
     )
     inst.finish()
-    img = Image.open(io.BytesIO(out.getvalue())).convert("RGBA")
+    img = pil().open(io.BytesIO(out.getvalue())).convert("RGBA")
     img.load()
     return img
 

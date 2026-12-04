@@ -4,8 +4,6 @@ import csv
 import re
 from pathlib import Path
 
-from openpyxl.utils import get_column_letter
-
 # long enough for a reminder schedule or a group list in one cell, short enough
 # that a pasted blob cannot fill a part on its own
 MAX_CELL = 1000
@@ -41,6 +39,8 @@ def _md_table(rows: list[list[str]], first: int) -> str:
 
 
 def _range(rows: list[list[str]], first: int) -> str:
+    from openpyxl.utils import get_column_letter
+
     col = get_column_letter(max(len(r) for r in rows))
     last = first + len(rows) - 1
     return f"- range: A{first}:{col}{last} (row {first} is the header)"
