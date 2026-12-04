@@ -122,7 +122,7 @@ The daily loop is `wiki ingest`; everything else is occasional.
 | `wiki init <path> [--name N] [--profile software\|general]`      | no                    | When `path` is not a wiki yet: creates the folder (plus `git init` and an initial commit, unless `path` is inside an existing git repo, where the files are left for the user to commit), writes `AGENTS.md`, `CLAUDE.md`, `wiki.toml`, the section skeleton and empty indexes, and runs lint (must pass). In every case it registers the wiki in the registry. Idempotent, so running it on an existing or cloned wiki just registers it.                                                                                                                                                                                                                                                                                              |
 | `wiki ingest [PATH…] [--note TEXT] [--wiki W] [--yes]`           | yes                   | With no paths, processes `inbox/` plus anything new, changed or deleted under `raw/`. With paths, copies them into `raw/` first. `--note` saves the text as `raw/notes/<date>-<slug>.md` and ingests it (used for capturing decisions from coding sessions). One gate at the end; `--yes` auto-accepts when lint passes.                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `wiki search <query> [--wiki W …\|--all] [--status …] [--top N]` | no                    | BM25-lite ranked results (wiki, path, id, title, summary, status, last_verified). Used by agents. `--wiki` repeats: the chosen wikis share one ranking, and a wiki named twice is searched once.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `wiki status [--wiki W]`                                         | no                    | Usage against caps, stale pages, pending inbox items, quarantine, last 5 log entries.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `wiki status [--wiki W\|--all [--brief]]`                        | no                    | Usage against caps, stale pages, pending inbox items, quarantine, last 5 log entries. `--all --brief` reads only each `wiki.toml`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `wiki lint [--deep] [--fix] [--yes] [--strict] [--wiki W]`       | `--deep`/`--fix` only | Deterministic checks always run. `--deep` adds a sampled LLM semantic pass whose findings are warnings, and writes `.wiki/reports/lint-<date>.md`. `--fix` runs plan → edit on the page-contract findings, one job per page, on a `wiki/fix-<date>` branch with the same single gate; `--yes` accepts only a run whose lint passes. Findings no model may touch (secrets, injections, stale pages, sha mismatches, caps on sources, the log) are listed with a hint.                                                                                                                                                                                                                                                                    |
 | `wiki consolidate [--wiki W] [--yes]`                            | yes                   | Relink pages that link to retired ones, merge duplicates (two live pages of one status outside to-be sections; one becomes a stub with `superseded_by`), split oversized pages (when the cap leaves room for one new page), and promote implemented to-be facts into as-is pages, in that order: Opus plan → edit per job, at most 10 jobs (3 promotes) a run, on a `wiki/consolidate-<date>` branch with the same single gate. Then retired (deprecated or superseded) pages that nothing kept links to are archived deterministically, by `git mv` to `<section>/_archive/`; the summary names each page that waits and what links it. Findings that got no job are listed with a hint. `--yes` accepts only a run whose lint passes. |
 | `wiki skill install [--user\|--project DIR] [--pointer]`         | no                    | Installs the read-only `wiki-lookup` skill, by default to the user-level skills dir. `--pointer` also writes a marked block of ≤ 15 lines into `DIR/CLAUDE.md`. Idempotent; prints the installed version.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -151,6 +151,9 @@ The daily loop is `wiki ingest`; everything else is occasional.
     no registration step. This suits setups where wikis are provisioned rather
     than created.
   - `wiki status --all` lists every known wiki with its path and cap usage.
+    `wiki status --all --brief` lists only name, path and description. It reads
+    each `wiki.toml` and nothing else, so it costs the same however many wikis
+    there are, and the skill uses it.
 
 ## 3. Wiki layout (its own git repo, or a folder inside an existing repo)
 
@@ -418,11 +421,10 @@ instead of hanging; `--restricted` confines edits to the cwd).
     chars). The description is the only always-loaded cost.
   - `allowed-tools: Read, Grep, Glob, Bash(wiki status *), Bash(wiki search *)`;
     `disallowed-tools: Write, Edit`.
-  - Steps: `wiki status --all --format json` (lists the known wikis and their
-    one-line descriptions, which decide which wikis apply, at most 3) → read
-    each picked wiki's `index.md` → the relevant `_index.md` → one `wiki search`
-    with a `--wiki` per picked wiki → read ≤ 5 pages for the whole lookup, TL;DR
-    first.
+  - Steps: `wiki status --all --brief --format json` (lists the known wikis and
+    their one-line descriptions, which decide which wikis apply, at most 3) →
+    read each picked wiki's `index.md` → the relevant `_index.md` → one with a
+    `--wiki` per picked wiki → read ≤ 5 pages for the whole lookup, TL;DR first.
 - The optional `--pointer` CLAUDE.md block (≤ 15 lines) is only for repos that
   should name a preferred wiki: "for this repo prefer wiki `<name>`; use
   wiki-lookup before planning changes, creating branches/commits/PRs or touching
@@ -642,6 +644,15 @@ docs/superpowers/specs/2026-10-26-llm-wiki-design.md   (this design, committed)
     `marker-end`), so such an SVG is refused as unreadable; a page's linked SVGs
     get no label list; an image embedded in an SVG has no pixel cap of its own;
     a source an older version refused is retried only after its bytes change._
+
+12. **Fast wiki listing:** `wiki status --all --brief` gives name, path and
+    description from each `wiki.toml` alone, and the skill's first step uses it.
+    PIL, imagehash, openpyxl and rapidfuzz are now imported where they are used,
+    so no read command loads numpy. _Done 2026-12-04: 1063 offline tests. In a
+    scratch home with 10 wikis holding 200 MB of ingested raw files,
+    `status --all --format json` took 1.7–2.6 s before. After the change, the
+    full form took 0.7 s and `--brief` 0.47 s. No real run: no LLM call changed,
+    so the cost was $0._
 
 ## 12. Verification
 

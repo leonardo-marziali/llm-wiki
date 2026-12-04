@@ -287,22 +287,29 @@ def _lint_fix(ref, *, deep: bool, yes: bool, strict: bool, report_file: bool) ->
 def status(
     wiki: str | None = typer.Option(None, "--wiki", help=_WIKI_HELP),
     all_wikis: bool = typer.Option(False, "--all", help="One row per known wiki."),
+    brief: bool = typer.Option(
+        False, "--brief", help="With --all: only name, path and description."
+    ),
     fmt: str = typer.Option("text", "--format", help=_FORMAT_HELP),
 ) -> None:
     """Show counts against caps, stale pages, pending sources and recent log."""
     from llm_wiki import registry
-    from llm_wiki.status import wiki_status
 
     if all_wikis and wiki is not None:
         raise WikiError("use either --wiki or --all")
+    if brief and not all_wikis:
+        raise WikiError("--brief needs --all")
     _check_format(fmt)
     if all_wikis:
-        rows = [_status_row(ref) for ref in registry.known_wikis()]
+        row = _brief_row if brief else _status_row
+        rows = [row(ref) for ref in registry.known_wikis()]
         if fmt == "json":
             typer.echo(json.dumps(rows, ensure_ascii=False, indent=2))
         else:
             _echo_status_rows(rows)
         return
+    from llm_wiki.status import wiki_status
+
     st = wiki_status(registry.resolve(wiki, Path.cwd()))
     if fmt == "json":
         typer.echo(json.dumps(dataclasses.asdict(st), ensure_ascii=False, indent=2))
@@ -317,17 +324,34 @@ def _status_row(ref) -> dict:
     try:
         return dataclasses.asdict(wiki_status(ref))
     except Exception as e:  # noqa: BLE001  one broken wiki must not hide the others
-        return {
-            "name": ref.name,
-            "path": str(ref.path),
-            "error": str(e) or type(e).__name__,
-        }
+        return _error_row(ref, e)
+
+
+def _brief_row(ref) -> dict:
+    """One `status --all --brief` row: reads only `wiki.toml`, no scan of the wiki."""
+    from llm_wiki.config import load_config
+
+    try:
+        description = load_config(ref.path).description
+    except Exception as e:  # noqa: BLE001  one broken wiki must not hide the others
+        return _error_row(ref, e)
+    return {"name": ref.name, "path": str(ref.path), "description": description}
+
+
+def _error_row(ref, e: Exception) -> dict:
+    return {
+        "name": ref.name,
+        "path": str(ref.path),
+        "error": str(e) or type(e).__name__,
+    }
 
 
 def _echo_status_rows(rows: list[dict]) -> None:
     for r in rows:
         if "error" in r:
             typer.echo(f"{r['name']}  {r['path']}  error: {r['error']}")
+        elif "pages" not in r:  # a --brief row
+            typer.echo(f"{r['name']}  {r['path']}  — {r['description']}")
         else:
             typer.echo(
                 f"{r['name']}  {r['path']}  "

@@ -47,7 +47,7 @@ def test_frontmatter_fields():
 def test_skill_body_carries_the_answer_rules():
     body = render_skill()
     for needle in (
-        "wiki status --all --format json",
+        "wiki status --all --brief --format json",
         "index.md",
         "_index.md",
         "wiki search",
