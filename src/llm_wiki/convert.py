@@ -167,7 +167,8 @@ def _pdf(path: Path) -> tuple[str, str, list[str]]:
     for name, fn in attempts:
         try:
             text = fn(path)
-        except Exception:  # noqa: BLE001  any converter may fail on a bad PDF; try the next
+        # Any converter may fail on a bad PDF; try the next one.
+        except Exception:  # noqa: BLE001
             failed += 1
             continue
         if len(text.strip()) > len(best_text.strip()):
