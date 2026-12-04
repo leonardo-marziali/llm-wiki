@@ -98,7 +98,10 @@ def build_indexes(root: Path, cfg: WikiConfig) -> list[Path]:
         ),
         key=lambda p: (p.fm.title.casefold(), p.rel),  # type: ignore[union-attr]
     )
-    hub_lines = [f"- [{_link_title(p.fm.title)}]({p.rel})" for p in hubs]  # type: ignore[union-attr]
+    hub_lines = [
+        f"- [{_link_title(p.fm.title)}]({p.rel})"  # type: ignore[union-attr]
+        for p in hubs
+    ]
     header = _header(top, f"# {cfg.name}\n\n{cfg.description}\n\n")
     budget = MAX_TOP_LINES - header.count("\n") - 1 - len(lines)
     if len(hub_lines) > budget:

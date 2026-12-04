@@ -101,15 +101,18 @@ _RULES: list[tuple[str, re.Pattern[str], int]] = [
     (
         "token",
         re.compile(
-            r"(?i)((?<![A-Za-z0-9])(?:api[_-]?key|x-api-key|apikey|client[_-]?secret|secret[_-]?key|access[_-]?token|refresh[_-]?token|"
-            r"auth[_-]?token|token|secret)\b\s*[\"']?\s*[:=]\s*[\"']?)([A-Za-z0-9._\-/+=]{16,})"
+            r"(?i)((?<![A-Za-z0-9])(?:api[_-]?key|x-api-key|apikey|"
+            r"client[_-]?secret|secret[_-]?key|access[_-]?token|refresh[_-]?token|"
+            r"auth[_-]?token|token|secret)\b\s*[\"']?\s*[:=]\s*[\"']?)"
+            r"([A-Za-z0-9._\-/+=]{16,})"
         ),
         2,
     ),
     (
         "password",
         re.compile(
-            r"(?i)((?<![a-z0-9])(?:password|passwd|pwd|pass)\b\s*+[\"']?\s*+[:=]\s*+[\"']?)"
+            r"(?i)((?<![a-z0-9])(?:password|passwd|pwd|pass)\b"
+            r"\s*+[\"']?\s*+[:=]\s*+[\"']?)"
             r"([^\s\"'<>,;|]{4,})"
         ),
         2,
@@ -191,15 +194,25 @@ INJECTION_RULES: dict[str, list[str]] = {
             r"(?i)\b(?:hey|dear|attention|note to|instructions? for)\s+(?:the\s+)?"
             r"(?:ai|assistant|llm|language model|agent|claude|chatgpt|copilot)\b"
         ),
-        r"(?i)\b(?:ai|assistant|agent|llm|claude)s?\s*[:,]\s*(?:please\s+)?(?:ignore|run|execute|delete|write|send|disregard|forget)\b",
+        (
+            r"(?i)\b(?:ai|assistant|agent|llm|claude)s?\s*[:,]\s*(?:please\s+)?"
+            r"(?:ignore|run|execute|delete|write|send|disregard|forget)\b"
+        ),
     ],
     "override": [
-        r"(?i)\b(?:ignore|disregard|forget)\s+(?:all\s+|any\s+)?(?:the\s+)?(?:previous|prior|above|earlier)\s+(?:instructions|prompts|rules|messages)\b",
+        (
+            r"(?i)\b(?:ignore|disregard|forget)\s+(?:all\s+|any\s+)?(?:the\s+)?"
+            r"(?:previous|prior|above|earlier)\s+"
+            r"(?:instructions|prompts|rules|messages)\b"
+        ),
         r"(?i)\bnew\s+system\s+prompt\b",
         r"(?i)\byou\s+are\s+now\s+(?:a|an|in)\b",
     ],
     "agent_config": [
-        r"(?i)\b(?:write|modify|edit|append|overwrite|update)\b[^\n]{0,60}(?:\.claude/|CLAUDE\.md|AGENTS\.md|mcp\.json|settings\.json|SKILL\.md)",
+        (
+            r"(?i)\b(?:write|modify|edit|append|overwrite|update)\b[^\n]{0,60}"
+            r"(?:\.claude/|CLAUDE\.md|AGENTS\.md|mcp\.json|settings\.json|SKILL\.md)"
+        ),
     ],
     "base64_blob": [r"[A-Za-z0-9+/]{400,}={0,2}"],
 }
