@@ -19,6 +19,9 @@ max_line_length = 88
 [*.toml]
 indent_size = 4
 
-# Prettier's printWidth in .prettierrc.json
+# markdownlint MD013 (.markdownlint.jsonc) owns the 80-column limit for
+# Markdown prose and skips tables and code blocks. Prettier wraps prose at 80
+# (.prettierrc.json) but pads table rows to the widest cell and cannot wrap
+# them, so an EditorConfig limit here would always fail on tables.
 [*.md]
-max_line_length = 80
+max_line_length = off
