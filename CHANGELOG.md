@@ -2,6 +2,69 @@
 
 <!-- version list -->
 
+## v0.8.0 (2026-12-04)
+
+### Bug Fixes
+
+- Cite Mermaid sources by node and edge, not counted lines
+  ([#16](https://github.com/leonardo-marziali/llm-wiki/pull/16),
+  [`f07fe7c`](https://github.com/leonardo-marziali/llm-wiki/commit/f07fe7c29afcdc1fdb5af664b8691da7a82898b6))
+
+- Keep SVG facts low and separate words in SVG labels
+  ([#16](https://github.com/leonardo-marziali/llm-wiki/pull/16),
+  [`f07fe7c`](https://github.com/leonardo-marziali/llm-wiki/commit/f07fe7c29afcdc1fdb5af664b8691da7a82898b6))
+
+### Chores
+
+- Name the dev container and document the Claude token in .env.example
+  ([#15](https://github.com/leonardo-marziali/llm-wiki/pull/15),
+  [`a9d7ae3`](https://github.com/leonardo-marziali/llm-wiki/commit/a9d7ae374e2dd13f3021c907c7ea580b5c32c619))
+
+### Continuous Integration
+
+- Run the PR title check on pull_request
+  ([#17](https://github.com/leonardo-marziali/llm-wiki/pull/17),
+  [`ef5e2c5`](https://github.com/leonardo-marziali/llm-wiki/commit/ef5e2c510b8a5e7746434a9562aa779fd38dcfaf))
+
+### Documentation
+
+- Close milestone 11 with its test count and real run
+  ([#16](https://github.com/leonardo-marziali/llm-wiki/pull/16),
+  [`f07fe7c`](https://github.com/leonardo-marziali/llm-wiki/commit/f07fe7c29afcdc1fdb5af664b8691da7a82898b6))
+
+- Describe Mermaid and SVG sources, check libcairo
+  ([#16](https://github.com/leonardo-marziali/llm-wiki/pull/16),
+  [`f07fe7c`](https://github.com/leonardo-marziali/llm-wiki/commit/f07fe7c29afcdc1fdb5af664b8691da7a82898b6))
+
+- Plan Mermaid and SVG source ingest (M11)
+  ([#16](https://github.com/leonardo-marziali/llm-wiki/pull/16),
+  [`f07fe7c`](https://github.com/leonardo-marziali/llm-wiki/commit/f07fe7c29afcdc1fdb5af664b8691da7a82898b6))
+
+### Features
+
+- Ingest Mermaid and SVG diagram sources
+  ([#16](https://github.com/leonardo-marziali/llm-wiki/pull/16),
+  [`f07fe7c`](https://github.com/leonardo-marziali/llm-wiki/commit/f07fe7c29afcdc1fdb5af664b8691da7a82898b6))
+
+- Ingest Mermaid diagram files as fenced text
+  ([#16](https://github.com/leonardo-marziali/llm-wiki/pull/16),
+  [`f07fe7c`](https://github.com/leonardo-marziali/llm-wiki/commit/f07fe7c29afcdc1fdb5af664b8691da7a82898b6))
+
+- Ingest SVG diagrams as images with their text labels
+  ([#16](https://github.com/leonardo-marziali/llm-wiki/pull/16),
+  [`f07fe7c`](https://github.com/leonardo-marziali/llm-wiki/commit/f07fe7c29afcdc1fdb5af664b8691da7a82898b6))
+
+- Render SVG files to images and list their text labels
+  ([#16](https://github.com/leonardo-marziali/llm-wiki/pull/16),
+  [`f07fe7c`](https://github.com/leonardo-marziali/llm-wiki/commit/f07fe7c29afcdc1fdb5af664b8691da7a82898b6))
+
+### Testing
+
+- Cover Mermaid, SVG and page-linked SVG ingest end to end
+  ([#16](https://github.com/leonardo-marziali/llm-wiki/pull/16),
+  [`f07fe7c`](https://github.com/leonardo-marziali/llm-wiki/commit/f07fe7c29afcdc1fdb5af664b8691da7a82898b6))
+
+
 ## v0.7.0 (2026-12-02)
 
 ### Bug Fixes
