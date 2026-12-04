@@ -226,8 +226,8 @@ supersedes: []  superseded_by: null  related: []  tags: []
    deleted. A no-op ingest exits 0 with "nothing to do".
 3. **Convert** (`convert.py`):
    - `.md`/`.txt`: copied as-is.
-   - Supported formats are exactly: md/txt (including notes), JSON/YAML, images,
-     pptx, xlsx, csv, docx and PDF.
+   - Supported formats are exactly: md/txt (including notes), JSON/YAML,
+     Mermaid, images (SVG included), pptx, xlsx, csv, docx and PDF.
    - `.json`/`.yaml`/`.yml` (`structured.py`): the raw text in one fenced code
      block. Over `split_chars`, one `##` section per top-level key: JSON values
      re-indented, YAML raw with its comments. A section still over the limit is
@@ -244,6 +244,14 @@ supersedes: []  superseded_by: null  related: []  tags: []
    - Images: no conversion; they are sent to the plan call as image blocks
      (stream-json stdin; the plan call stays tool-less), and the resulting facts
      are `confidence: low`.
+   - `.mmd`/`.mermaid`: the raw text in one ` ```mermaid ` fence. Over the part
+     limit, `## lines N–M` sections cut at line breaks, each in its own fence.
+   - `.svg` (`svg.py`): an image. cairosvg draws it as a PNG for triage and
+     vision; its URL fetcher refuses everything but `data:`, so an SVG never
+     reads a local file or the network. Its converted text also lists the labels
+     (`<title>`, `<desc>`, `<text>`, `<foreignObject>`), because cairosvg does
+     not draw `<foreignObject>`, where Mermaid and draw.io put their labels. A
+     page's linked SVGs are members like any image, without the label list.
    - **Page bundles:** a Markdown source and the local images it links
      (`![…](rel/path.png)` or `[…](rel/path.png)`) are one source. See "Page
      bundles" below.
@@ -614,6 +622,26 @@ docs/superpowers/specs/2026-10-26-llm-wiki-design.md   (this design, committed)
     `invalid-structure`; a split large JSON is re-serialised (`1.10` becomes
     `1.1`, and duplicate keys are lost); a large top-level YAML list gets no key
     sections._
+
+11. **Mermaid and SVG sources:** `wiki ingest` takes `.mmd`/`.mermaid` diagram
+    code and `.svg` diagrams, both diagrams-as-code exports and hand-drawn ones.
+    An SVG is drawn as a PNG for vision and its labels go in the converted text.
+    SVGs linked from a page become members. _Done 2026-12-03: 1059 offline
+    tests. A real run in a scratch wiki spent $0.71 in total. `wiki doctor`
+    passed with the new `svg` check ($0.05). The run ingested a `.mmd` flowchart
+    ($0.19), a Mermaid-style SVG with `<foreignObject>` labels ($0.08), a
+    hand-drawn SVG ($0.10) and a page that links an SVG ($0.13), one per run.
+    Lint found 0 errors. The hand-drawn SVG's zone membership was read from the
+    layout alone. The page cited its SVG as an image locator and flagged a real
+    contradiction. The run found that the model counted Mermaid lines wrong (off
+    by 2), so Mermaid locators are now a node id or an edge
+    (`edge Client -> Gateway`); a re-run cited every edge exactly ($0.16). The
+    final review found that the prompt let SVG facts be `high` while the
+    validator forces `low`, and that labels ran words together across `<br/>`;
+    both are fixed. Left: cairosvg crashes on a dangling reference (an undefined
+    `marker-end`), so such an SVG is refused as unreadable; a page's linked SVGs
+    get no label list; an image embedded in an SVG has no pixel cap of its own;
+    a source an older version refused is retried only after its bytes change._
 
 ## 12. Verification
 

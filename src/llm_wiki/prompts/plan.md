@@ -38,11 +38,19 @@ fact it may write must be a claim in your plan.
 - `locator` points inside the source: `§2.3` for a heading, `slide 4`,
   `Sheet1!A1:D20` (a sheet's `(row)` column gives the row numbers), a key path
   for a JSON or YAML source (`paths./users.get`, `spec.containers[0].image`),
-  `#p2 §4` for a part of a split source. For an image source, name a region
-  (`region: top-left legend`) or a numbered marker (`marker 3`).
+  `#p2 §4` for a part of a split source. Cite a Mermaid source by node id
+  (`node OrderSvc`) or by an edge between node ids (`edge Client -> Gateway`).
+  Use `lines 12–20` only when you copy it from the `## lines 12–20` heading of a
+  split source's section. Never work out line numbers yourself. For an image
+  source, name a region (`region: top-left legend`), a numbered marker
+  (`marker 3`) or, for an SVG source, a label listed under "Text in the image:".
 - A JSON or YAML source is a config or a spec. Plan what it defines: components,
   endpoints, resources, and settings with their values and defaults. Never copy
   whole blocks.
+- A Mermaid source or an SVG diagram is a diagram. Plan its components and flows
+  as `A -> B: label`. Never copy the whole diagram. Every fact from an SVG
+  source is `low`. The labels listed under "Text in the image:" help you copy
+  names exactly, but they do not raise the confidence.
 - For an image attached to a page, `source` stays the page and the locator ends
   with the image's name from the message: `§Login, image login-screen.png`, or
   `§Login, image login-screen.png, marker 3`. Name only images attached to this

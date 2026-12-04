@@ -849,3 +849,22 @@ def test_a_heading_about_images_is_no_image_locator(root):
 
 def test_image_locator_may_go_on_after_the_name(root):
     assert _bundle_errors(root, "§Login, image login.png, marker 3") == []
+
+
+def test_svg_confidence_text_matches_the_validator():
+    # every claim cited to an SVG is forced to low, so no text may say `high`
+    base = resources.files("llm_wiki")
+    for rel in ("prompts/plan.md", "templates/AGENTS.md"):
+        text = (base / rel).read_text(encoding="utf-8")
+        for para in re.split(r"\n\s*\n|\n- ", text):
+            if "SVG" in para:
+                assert "`high`" not in para, rel
+
+
+def test_mermaid_locator_text_does_not_ask_for_line_counting():
+    base = resources.files("llm_wiki")
+    for rel in ("prompts/plan.md", "templates/AGENTS.md"):
+        text = (base / rel).read_text(encoding="utf-8")
+        assert "count lines" not in text, rel
+        assert "own first line" not in text, rel
+        assert "edge" in text, rel

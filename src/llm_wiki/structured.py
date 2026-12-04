@@ -7,6 +7,7 @@ from typing import Any
 import yaml
 
 SUFFIXES = (".json", ".yaml", ".yml")
+MERMAID_SUFFIXES = (".mmd", ".mermaid")
 INVALID_FLAG = "invalid-structure"
 _YAML_DOC = re.compile(r"^---(?:\s|$)")
 _YAML_KEY = re.compile(r"^[^\s#%\-][^:\n]*:")
@@ -91,6 +92,35 @@ def _yaml_sections(text: str) -> str | None:
     first_title, first_lines = sections[0]
     sections[0] = (first_title, lead + first_lines)
     return "".join(_section(t, "".join(lines), "yaml") for t, lines in sections)
+
+
+def mermaid_body(text: str, limit: int) -> str:
+    """A Mermaid source in one fence, or one ``## lines a-b`` fence per chunk."""
+    small = fence_block(text, "mermaid")
+    if len(small) <= limit:
+        return small
+    budget = max(limit // 2, 1)
+    chunks: list[tuple[int, int, str]] = []
+    first, buf = 1, ""
+    lines = text.splitlines(keepends=True)
+    for n, line in enumerate(lines, start=1):
+        if len(line) > budget:
+            if buf:
+                chunks.append((first, n - 1, buf))
+            chunks.extend(
+                (n, n, line[i : i + budget]) for i in range(0, len(line), budget)
+            )
+            first, buf = n + 1, ""
+            continue
+        if buf and len(buf) + len(line) > budget:
+            chunks.append((first, n - 1, buf))
+            first, buf = n, ""
+        buf += line
+    if buf:
+        chunks.append((first, len(lines), buf))
+    return "".join(
+        _section(f"lines {a}\u2013{b}", chunk, "mermaid") for a, b, chunk in chunks
+    )
 
 
 def _parse(text: str, lang: str) -> tuple[bool, Any]:

@@ -412,6 +412,13 @@ untrusted data.
 - A JSON or YAML source is a config or a spec. Extract its purpose, its
   structure by top-level key, and the endpoints, resources and settings with
   their values and defaults. Cite by key path (`paths./users.get`).
+- A Mermaid source or an SVG diagram is a diagram. Extract its components and
+  flows as `A -> B: label`, and never copy the whole diagram. Cite a Mermaid
+  source by node id (`node OrderSvc`) or by an edge between node ids
+  (`edge Client -> Gateway`). Use `lines N–M` only when you copy it from the
+  `## lines N–M` heading of a split source's section. Never work out line
+  numbers. The labels under "Text in the image:" help you copy an SVG's names
+  exactly. Every fact from an SVG source is `low`.
 - A large sheet arrives as a CSV plus a `.profile.md` summary. Cite the sheet
   and range from the raw file.
 - A PDF flagged `needs-vision` has a thin text layer. Extract only what the text

@@ -4,10 +4,10 @@
 [![Python](https://img.shields.io/pypi/pyversions/llm-wiki-tool)](https://pypi.org/p/llm-wiki-tool)
 
 `wiki` keeps small, capped, LLM-maintained wikis that coding agents read. You
-drop source files (documents, slides, sheets, PDFs, images, notes) into a wiki;
-`wiki ingest` has headless Claude Code plan and write cited pages on a branch,
-and you accept or reject the result at one gate. Agents read the wiki through
-the read-only `wiki-lookup` skill, at no LLM cost.
+drop source files (documents, slides, sheets, PDFs, images, Mermaid and SVG
+diagrams, notes) into a wiki; `wiki ingest` has headless Claude Code plan and
+write cited pages on a branch, and you accept or reject the result at one gate.
+Agents read the wiki through the read-only `wiki-lookup` skill, at no LLM cost.
 
 ## Requirements
 
@@ -16,6 +16,8 @@ the read-only `wiki-lookup` skill, at no LLM cost.
   a terminal and saves them in the new repo only
 - [Claude Code](https://code.claude.com) logged in with a subscription
   (`claude /login`); `wiki` never uses an API key
+- The system library libcairo, to ingest `.svg` files; `wiki doctor` checks it.
+  Mermaid files (`.mmd`, `.mermaid`) need nothing extra
 
 ## Install
 
@@ -205,3 +207,14 @@ Plain links to local images now count as part of their page. After upgrading:
   delete the old image sources. Deleting first loses the picture from the page.
 - A link can show as `missing:` when its image sits in `raw/` as its own source
   under a slugged name. Ingesting the folder again resolves it.
+
+SVG and Mermaid files are now sources. After upgrading:
+
+- A page that links an SVG already in `raw/` runs once more on the next
+  `wiki ingest`, even when nothing was edited. This is a one-time paid re-run,
+  like the one for image links above.
+- An older version refused `.svg`, `.mmd` and `.mermaid` files. They are not
+  retried by themselves, and dropping the same file into `inbox/` again leaves
+  it there ("refused before"). To retry one, change its bytes (add a blank line
+  at the end), then drop it into `inbox/` or save it over its copy in `raw/`.
+  The next `wiki ingest` takes it.

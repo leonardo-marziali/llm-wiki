@@ -1,5 +1,6 @@
 """Image triage: size check and perceptual hash, before any LLM sees the image."""
 
+import contextlib
 import io
 import tempfile
 from dataclasses import dataclass
@@ -8,6 +9,7 @@ from pathlib import Path
 import imagehash
 from PIL import Image, ImageOps
 
+from . import svg
 from .errors import RefusedSource
 
 Image.MAX_IMAGE_PIXELS = 200_000_000
@@ -24,9 +26,16 @@ class ImageInfo:
     reason: str | None
 
 
+def _open(path: Path) -> contextlib.AbstractContextManager[Image.Image]:
+    """A context manager for the image: SVG is rendered, the rest is opened."""
+    if path.suffix.lower() == ".svg":
+        return contextlib.nullcontext(svg.render(path))
+    return Image.open(path)
+
+
 def triage(path: Path) -> ImageInfo:
     try:
-        with Image.open(path) as img:
+        with _open(path) as img:
             width, height = img.size
             phash = str(imagehash.phash(img))
     except (OSError, Image.DecompressionBombError) as exc:
@@ -87,7 +96,7 @@ def prepare_for_vision(src: Path, out_dir: Path) -> Path:
     The result is a new file in `out_dir`; `src` is untouched.
     """
     try:
-        with Image.open(src) as opened:
+        with _open(src) as opened:
             img = ImageOps.exif_transpose(opened)  # the first frame, upright
             img.load()
     except (OSError, Image.DecompressionBombError) as exc:
