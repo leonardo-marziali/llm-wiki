@@ -18,6 +18,7 @@ from llm_wiki.bundle import member_rel
 from llm_wiki.config import LlmSettings, WikiConfig
 from llm_wiki.convert import never_ingest
 from llm_wiki.errors import STOP, WikiError
+from llm_wiki.fsutil import copy_file
 from llm_wiki.gitops import (
     exists_at,
     is_ignored,
@@ -622,12 +623,12 @@ def _move_new_version(
         ):
             dest = inbox_home(root, member_rel(prepared.rel, member.name))
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(path), dest)
+            shutil.move(str(path), dest, copy_function=copy_file)
             moved.append(dest.relative_to(root).as_posix())
     if old is None or old.sha256 != prepared.sha:
         dest = prepared.origin or inbox_home(root, prepared.rel)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(root / prepared.rel), dest)
+        shutil.move(str(root / prepared.rel), dest, copy_function=copy_file)
         moved.insert(0, dest.relative_to(root).as_posix())
     kept = "; kept the last ingested version"
     return f"{kept}; the new version is back at {', '.join(moved)}" if moved else kept
@@ -649,7 +650,7 @@ def _record_unready(ctx: RunContext, prepared: Prepared) -> str:
             # the refused version is the user's only copy: never drop it
             dest = Path(prepared.origin)
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(root / rel), dest)
+            shutil.move(str(root / rel), dest, copy_function=copy_file)
             moved = f"; the new version is back at {dest.relative_to(root).as_posix()}"
         # only images changed: the conversion a quarantine deleted is the old one
         same = prepared.scrapped if old.sha256 == prepared.sha else []
@@ -673,7 +674,7 @@ def _record_unready(ctx: RunContext, prepared: Prepared) -> str:
             # where the user sees it
             dest = prepared.origin or inbox_home(root, rel)
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(root / rel), dest)
+            shutil.move(str(root / rel), dest, copy_function=copy_file)
             where = dest.relative_to(root).as_posix()
             return prepared.reason + f"; not committed: it is back at {where}"
     return prepared.reason

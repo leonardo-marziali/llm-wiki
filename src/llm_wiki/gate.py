@@ -14,6 +14,7 @@ import typer
 
 from llm_wiki import gitops
 from llm_wiki.errors import WikiError
+from llm_wiki.fsutil import copy_file
 from llm_wiki.intake import QUARANTINE_DIR
 
 Decision = Literal["accept", "reject"]
@@ -82,7 +83,7 @@ class Undo:
         self.hold.mkdir(parents=True, exist_ok=True)
         if src.is_file():
             copy = self.hold / str(len(self.entries))
-            shutil.copy2(src, copy)
+            copy_file(src, copy)
         self.entries.append((copy, dest or rel))
         self.owned |= {rel, dest or rel}
         held = [
@@ -137,7 +138,7 @@ class Undo:
                 dest.unlink(missing_ok=True)
             else:
                 dest.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(str(copy), dest)
+                shutil.move(str(copy), dest, copy_function=copy_file)
 
 
 # --- preflight ---

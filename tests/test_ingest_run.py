@@ -186,6 +186,19 @@ def test_noop_ingest_nothing_to_do(wiki, fake_claude, capsys):
     assert subjects(wiki) == ["init"]
 
 
+def test_raw_ingest_with_broken_xattrs(wiki, fake_claude, broken_xattrs, capsys):
+    """An uncommitted raw/ file whose xattrs raise EIO (a tagged file on a virtiofs
+    mount) is backed up and ingested; copy2 used to crash the undo backup.
+    """
+    drop(wiki, "raw/new.md", NEW_TEXT)
+    fake_claude.queue(*ingest_responses("raw/new.md", NEW_TEXT, "new-md"))
+    report = ingest(wiki)
+    assert report.decision == "accept", capsys.readouterr().out
+    assert report.exit_code == 0
+    assert [o.status for o in report.outcomes] == ["ingested"]
+    assert (wiki / PAGE).is_file()
+
+
 def test_inbox_ingest_accept(wiki, fake_claude, capsys):
     drop(wiki, "inbox/new.md", NEW_TEXT)
     fake_claude.queue(*ingest_responses("raw/new.md", NEW_TEXT, "new-md"))
@@ -910,18 +923,17 @@ def test_interrupt_during_copy_removes_partial_copies(
     drop(out, "b.md", "# B\n")
     drop(wiki, "inbox/keep.md", "# Keep\n")
     before = snapshot(wiki)
-    real_copy = intake.shutil.copy2
+    real_copy = intake.copy_file
     raw_copies = []
 
-    def copy2(src, dest, **kw):
-        result = real_copy(src, dest, **kw)
+    def copy_file(src, dest):
+        real_copy(src, dest)
         if "/raw/" in str(dest):
             raw_copies.append(dest)
             if len(raw_copies) == 2:
                 raise KeyboardInterrupt  # after b.md landed in raw/
-        return result
 
-    monkeypatch.setattr(intake.shutil, "copy2", copy2)
+    monkeypatch.setattr(intake, "copy_file", copy_file)
     with pytest.raises(KeyboardInterrupt):
         ingest(wiki, paths=[out / "a.md", out / "b.md"])
     assert len(raw_copies) == 2

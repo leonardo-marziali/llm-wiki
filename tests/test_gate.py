@@ -2,7 +2,7 @@ import pytest
 
 from llm_wiki import gitops
 from llm_wiki.errors import WikiError
-from llm_wiki.gate import DIRT_OK, OP_PREFIXES, preflight_git
+from llm_wiki.gate import DIRT_OK, OP_PREFIXES, Undo, preflight_git
 
 
 @pytest.fixture
@@ -56,3 +56,15 @@ def test_preflight_tolerates_reports_dirt(wiki):
     (wiki / ".wiki" / "other.txt").write_text("x\n", encoding="utf-8")
     with pytest.raises(WikiError, match=r"\.wiki/other\.txt"):
         preflight_git(wiki)
+
+
+def test_undo_keep_survives_broken_xattrs(wiki, broken_xattrs):
+    """An uncommitted inbox file whose xattrs cannot be read is still held."""
+    src = wiki / "inbox" / "new.md"
+    src.parent.mkdir(exist_ok=True)
+    src.write_text("# New\n", encoding="utf-8")
+    undo = Undo(wiki, wiki / ".wiki" / "tmp" / "hold", wiki / ".wiki" / "runs" / "r")
+    undo.keep("inbox/new.md")
+    src.write_text("# Changed\n", encoding="utf-8")
+    undo.rollback("main", None)
+    assert src.read_text(encoding="utf-8") == "# New\n"

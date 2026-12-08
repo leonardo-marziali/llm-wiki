@@ -29,6 +29,7 @@ from llm_wiki.bundle import (
 from llm_wiki.config import WikiConfig, slug
 from llm_wiki.convert import IMAGE_SUFFIXES, Conversion, Splitter, convert
 from llm_wiki.errors import RefusedSource, UnsupportedFormat, WikiError
+from llm_wiki.fsutil import copy_file
 from llm_wiki.images import near_duplicate, triage
 from llm_wiki.manifest import (
     BundleMember,
@@ -195,7 +196,7 @@ def inbox_home(root: Path, rel: str) -> Path:
 def move_into_raw(root: Path, src: Path, rel: str) -> None:
     dest = Path(root) / rel
     dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(src), dest)
+    shutil.move(str(src), dest, copy_function=copy_file)
 
 
 def check_paths(paths: list[Path]) -> None:
@@ -236,7 +237,7 @@ def copy_paths(
         if on_copy is not None:
             on_copy(rel)
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, root / rel)
+        copy_file(src, root / rel)
 
     for path in map(Path, paths):
         if path not in batches:  # already raw sources
@@ -312,7 +313,7 @@ def trust(root: Path, name: str) -> str:
         raise WikiError(f"{rel} is a folder; remove it before trusting {name}")
     manifest = Manifest.load(root)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.move(str(held), dest)
+    shutil.move(str(held), dest, copy_function=copy_file)
     reason_file.unlink()
     _release_members(root, held)
     entry = manifest.entries.get(rel)
@@ -372,9 +373,9 @@ def hold_members(
         dest = _members_folder(held) / Path(rel).relative_to("raw")
         dest.parent.mkdir(parents=True, exist_ok=True)
         if owners.get(rel) or manifest.is_live(rel):
-            shutil.copy2(src, dest)
+            copy_file(src, dest)
         else:
-            shutil.move(str(src), dest)
+            shutil.move(str(src), dest, copy_function=copy_file)
 
 
 def removable_members(root: Path, manifest: Manifest, paths: list[str]) -> list[str]:

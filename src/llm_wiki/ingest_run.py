@@ -6,7 +6,6 @@ every moved file back (reject, Ctrl-C or a crash): the wiki is as before the run
 """
 
 import re
-import shutil
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -21,6 +20,7 @@ from llm_wiki.bundle import inbox_members, member_owners, member_rel, page_membe
 from llm_wiki.claude import claude_binary
 from llm_wiki.config import WikiConfig, load_config, load_llm_settings, slug
 from llm_wiki.errors import WikiError
+from llm_wiki.fsutil import copy_file
 from llm_wiki.gate import LOG, Decision, Undo, plain
 from llm_wiki.index import build_indexes
 from llm_wiki.ingest import (
@@ -326,7 +326,7 @@ def _process(
             move_into_raw(root, item.origin, item.rel)
         for file, rel in item.members:
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(file, root / rel)
+            copy_file(file, root / rel)
         _drop_placed(root, item, items[n:])
         if not needs_work(ctx.manifest, root, item.rel):
             continue  # an inbox copy of a source the wiki already holds
