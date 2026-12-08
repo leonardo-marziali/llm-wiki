@@ -19,6 +19,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from llm_wiki.fsutil import copy_file
+
 MARK = "‹REDACTED:{kind}›"
 _MARK_PREFIX = "‹REDACTED:"
 # zero-width spaces and joiners: editors and wiki exports leave a few inside
@@ -360,7 +362,7 @@ def quarantine(root: Path, raw_path: Path, reason: dict) -> Path:
     reason_path = qdir / f"{dest.name}.reason.json"
     reason_path.write_text(payload, encoding="utf-8")
     try:
-        shutil.move(str(raw_path), dest)
+        shutil.move(str(raw_path), dest, copy_function=copy_file)
     except OSError:
         reason_path.unlink(missing_ok=True)
         raise

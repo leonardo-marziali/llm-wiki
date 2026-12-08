@@ -1,4 +1,6 @@
+import errno
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -323,3 +325,14 @@ def fake_claude(tmp_path, monkeypatch):
         "FAKE_CLAUDE_HELP", "\n".join(REQUIRED_FLAGS)
     )  # one source of truth
     return fake
+
+
+@pytest.fixture
+def broken_xattrs(monkeypatch):
+    """Every xattr call fails with EIO, as on a virtiofs mount of a tagged Mac file."""
+
+    def eio(*args, **kwargs):
+        raise OSError(errno.EIO, "Input/output error")
+
+    for name in ("getxattr", "listxattr", "setxattr"):
+        monkeypatch.setattr(os, name, eio, raising=False)
