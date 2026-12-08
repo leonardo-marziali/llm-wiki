@@ -2,6 +2,31 @@
 
 <!-- version list -->
 
+## v0.9.1 (2026-12-08)
+
+### Bug Fixes
+
+- Copy files without extended attributes
+  ([#22](https://github.com/leonardo-marziali/llm-wiki/pull/22),
+  [`13ee50b`](https://github.com/leonardo-marziali/llm-wiki/commit/13ee50bd0ac5ca92d9a20bed9527858b9c3597b1))
+
+### Chores
+
+- Drop the fixed Markdown indent size from EditorConfig
+  ([#20](https://github.com/leonardo-marziali/llm-wiki/pull/20),
+  [`efd17b2`](https://github.com/leonardo-marziali/llm-wiki/commit/efd17b23c78013e54f76fadf6049b16102d2a71f))
+
+- Let markdownlint own the Markdown line length
+  ([#19](https://github.com/leonardo-marziali/llm-wiki/pull/19),
+  [`3df066c`](https://github.com/leonardo-marziali/llm-wiki/commit/3df066cf01879365adfa7ab5a6b7a90ba9c896e1))
+
+### Code Style
+
+- Wrap Python lines over Ruff's 88-column limit
+  ([#21](https://github.com/leonardo-marziali/llm-wiki/pull/21),
+  [`2e6be4b`](https://github.com/leonardo-marziali/llm-wiki/commit/2e6be4b81389726c5260b6d61b08af145cbffe7b))
+
+
 ## v0.9.0 (2026-12-04)
 
 ### Features
