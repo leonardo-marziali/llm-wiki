@@ -75,8 +75,10 @@ def _ask_git_identity() -> tuple[str, str]:
 
 @app.command()
 def init(
-    path: Path = typer.Argument(
-        ..., help="Directory for the new wiki (or an existing wiki)."
+    path: Path | None = typer.Argument(
+        None,
+        help="Directory for the new wiki (or an existing wiki); "
+        "default: --name under wikis_dir.",
     ),
     name: str | None = typer.Option(
         None, "--name", help="Wiki name (default: the slugged directory name)."
@@ -85,21 +87,42 @@ def init(
     description: str = typer.Option(
         "", "--description", help="One line: what belongs in this wiki."
     ),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Run every check and say what would happen."
+    ),
 ) -> None:
     """Create a wiki (own git repo, or a folder in an existing repo) or register an
     existing one.
     """
+    from llm_wiki import registry
     from llm_wiki.init import init_wiki
 
     if profile not in ("software", "general"):
         raise WikiError("--profile must be software or general")
+    if path is None:
+        if name is None:
+            raise WikiError("pass a path, or --name to create the wiki under wikis_dir")
+        path = registry.default_wiki_path(name)
     res = init_wiki(
         path,
         name=name,
         profile=profile,
         description=description,
         ask_identity=_ask_git_identity if _is_tty() else None,
+        dry_run=dry_run,
     )
+    if dry_run:
+        if not res.created:
+            typer.echo(f"would register existing wiki {res.ref.name} at {res.ref.path}")
+            return
+        msg = f"would create wiki {res.ref.name} at {res.ref.path}"
+        if res.host_repo is not None:
+            msg += (
+                f" inside existing git repository {res.host_repo}"
+                " (each ingest switches its branch)"
+            )
+        typer.echo(msg)
+        return
     verb = "created wiki" if res.created else "registered existing wiki"
     msg = f"{verb} {res.ref.name} at {res.ref.path}"
     if res.host_repo is not None:
@@ -549,7 +572,7 @@ def move(
     typer.echo(f"moved wiki {ref.name} to {ref.path}")
 
 
-skill_app = typer.Typer(no_args_is_help=True, help="Manage the wiki-lookup skill.")
+skill_app = typer.Typer(no_args_is_help=True, help="Manage the wiki skills.")
 app.add_typer(skill_app, name="skill")
 
 
@@ -565,19 +588,19 @@ def skill_install(
     ),
     wiki: str | None = typer.Option(None, "--wiki", help=_WIKI_HELP),
     force: bool = typer.Option(
-        False, "--force", help="Replace a wiki-lookup skill llm-wiki did not write."
+        False, "--force", help="Replace skills llm-wiki did not write."
     ),
 ) -> None:
-    """Install the read-only wiki-lookup skill (idempotent)."""
+    """Install the wiki-lookup, wiki-update and wiki-create skills (idempotent)."""
     from llm_wiki import registry, skill
 
     if pointer and project is None:
         raise WikiError("--pointer needs --project DIR")
     ref = registry.resolve(wiki, project) if pointer and project else None
     target = project / ".claude" / "skills" if project else skill.user_skills_dir()
-    path, changed = skill.install_skill(target, force=force)
-    state = "installed" if changed else "already installed"
-    typer.echo(f"{skill.SKILL_NAME} {__version__} {state} at {path}")
+    for name, path, changed in skill.install_skills(target, force=force):
+        state = "installed" if changed else "already installed"
+        typer.echo(f"{name} {__version__} {state} at {path}")
     if ref is not None and project is not None:
         claude_md, _ = skill.write_pointer(project, ref.name)
         typer.echo(f"pointer to wiki {ref.name} written to {claude_md}")

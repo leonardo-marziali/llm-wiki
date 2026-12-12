@@ -37,7 +37,7 @@ cp design.docx diagram.png ~/wikis/payments/inbox/
 wiki ingest --wiki payments     # plan, write on a branch, then accept or reject
 wiki search "refund flow" --wiki payments
 wiki status --all
-wiki skill install              # the wiki-lookup skill, for every repo
+wiki skill install              # the wiki-lookup, wiki-update and wiki-create skills, for every repo
 ```
 
 A wiki is either its own git repo or a folder inside an existing repo. Wikis are
@@ -46,13 +46,14 @@ found through `--wiki NAME|PATH`, the current directory, the registry
 of wiki directories separated by the platform path separator. Running
 `wiki init` on an existing or cloned wiki only registers it.
 
-Claude Code asks once before it runs the skill. Once you approve, the skill's
-own `allowed-tools` cover `wiki status`, `wiki search` and reading pages. The
-skill lists the wikis with `wiki status --all --brief`, which reads only each
-`wiki.toml`, so it stays fast however many wikis you have. A skill installed by
-an older version runs the full `status --all`; run `wiki skill install` again to
-refresh it. To skip the prompt, for example in headless `claude -p` runs, add
-`"Skill(wiki-lookup)"` to `permissions.allow` in your Claude Code settings.
+Claude Code asks once before it runs `wiki-lookup`. Once you approve, the
+skill's own `allowed-tools` cover `wiki status`, `wiki search` and reading
+pages. The skill lists the wikis with `wiki status --all --brief`, which reads
+only each `wiki.toml`, so it stays fast however many wikis you have. A skill
+installed by an older version runs the full `status --all`; run
+`wiki skill install` again to refresh it. To skip the prompt, for example in
+headless `claude -p` runs, add `"Skill(wiki-lookup)"` to `permissions.allow` in
+your Claude Code settings.
 
 To make one repo prefer a wiki, run
 `wiki skill install --project <repo> --pointer --wiki <name>`. It writes a short
@@ -60,22 +61,22 @@ marked block into `<repo>/CLAUDE.md`.
 
 ## Commands
 
-| Command              | What it does                                                     |
-| -------------------- | ---------------------------------------------------------------- |
-| `wiki init`          | Create or register a wiki                                        |
-| `wiki ingest`        | Ingest the inbox, paths or `--note` text, then one gate          |
-| `wiki search`        | Ranked page search for agents (`--format json`, repeat `--wiki`) |
-| `wiki status`        | Usage against caps, stale pages, pending and quarantined         |
-| `wiki status --all`  | Every known wiki; `--brief`: only name, path, description        |
-| `wiki lint`          | Deterministic checks of pages, links, citations and caps         |
-| `wiki lint --deep`   | Also a sampled LLM pass; writes `.wiki/reports/lint-<date>.md`   |
-| `wiki lint --fix`    | Repair the findings on a branch, then one gate (`--yes`)         |
-| `wiki consolidate`   | Split, merge, promote and archive pages, then one gate (`--yes`) |
-| `wiki describe`      | Set the one-line description and commit                          |
-| `wiki rename`        | Rename the wiki and its registry entry, and commit               |
-| `wiki move`          | Move a wiki that is its own repo and update the registry         |
-| `wiki skill install` | Install the read-only `wiki-lookup` skill                        |
-| `wiki doctor`        | Check `claude`, its flags, login, isolation and read denial      |
+| Command              | What it does                                                      |
+| -------------------- | ----------------------------------------------------------------- |
+| `wiki init`          | Create or register a wiki; PATH is optional, `--dry-run` checks   |
+| `wiki ingest`        | Ingest the inbox, paths or `--note` text, then one gate           |
+| `wiki search`        | Ranked page search for agents (`--format json`, repeat `--wiki`)  |
+| `wiki status`        | Usage against caps, stale pages, pending and quarantined          |
+| `wiki status --all`  | Every known wiki; `--brief`: only name, path, description         |
+| `wiki lint`          | Deterministic checks of pages, links, citations and caps          |
+| `wiki lint --deep`   | Also a sampled LLM pass; writes `.wiki/reports/lint-<date>.md`    |
+| `wiki lint --fix`    | Repair the findings on a branch, then one gate (`--yes`)          |
+| `wiki consolidate`   | Split, merge, promote and archive pages, then one gate (`--yes`)  |
+| `wiki describe`      | Set the one-line description and commit                           |
+| `wiki rename`        | Rename the wiki and its registry entry, and commit                |
+| `wiki move`          | Move a wiki that is its own repo and update the registry          |
+| `wiki skill install` | Install the `wiki-lookup`, `wiki-update` and `wiki-create` skills |
+| `wiki doctor`        | Check `claude`, its flags, login, isolation and read denial       |
 
 ## Renaming, moving and describing a wiki
 
@@ -126,6 +127,53 @@ finding, no edit may change it. Edit sessions work in the wiki root with file
 tools; `claude` denies them reading the flagged files and `.wiki/quarantine/`
 (`Read(./…)` rules passed with `--disallowed-tools`, which also keep those files
 out of Grep), and `wiki doctor` probes that the denial holds (`read-denial`).
+
+## Capturing a session
+
+`wiki skill install` also installs two skills that turn what a Claude Code
+session learned into a wiki source.
+
+- `wiki-update` captures the session into the wikis whose descriptions fit, at
+  most 3. If nothing fits, it plans a new wiki. Claude can offer it, for example
+  after `wiki-lookup` answers "not in wiki". You can also run it yourself.
+- `wiki-create` makes a new wiki and seeds it. Only you can run it, as
+  `/wiki-create`.
+
+Both skills work the same way:
+
+- They write one Markdown source per wiki to `/tmp/wiki-update/` or
+  `/tmp/wiki-create/`, never into a wiki. The Write tool is pre-approved only
+  there. Claude Code applies `Edit(...)` path rules to the Write tool, so the
+  rule lets the skill write its sources there and nowhere else.
+- They show a plan: the wikis, the sources, and the paid ingest. Nothing that
+  writes a wiki runs before your explicit yes.
+- Claude Code then asks for permission to run `wiki ingest` and `wiki init`.
+  Neither is pre-approved. `wiki status`, `wiki search` and
+  `wiki init --dry-run` are.
+- They refuse to create a wiki inside a git repo, such as your project: the new
+  wiki's files would stay uncommitted there, so the ingest could not run. They
+  ask for a folder outside any git repo.
+- The ingest runs with `--yes`. The skill reports the outcome and the ingest's
+  summary. To undo an accepted ingest, run `git revert` on its commit in the
+  wiki.
+- Each capture adds one source to the wiki's `raw/`, so it uses one of the 100
+  source slots.
+
+To skip the prompt that loads `wiki-update`, add `"Skill(wiki-update)"` to
+`permissions.allow` in your Claude Code settings. It skips only that prompt:
+`wiki ingest` and `wiki init` still ask.
+
+New wikis go under `wikis_dir`, a setting in `$LLM_WIKI_HOME/config.toml`:
+
+```toml
+wikis_dir = "/home/me/wikis"
+```
+
+Without it, the folder is the parent that every registered wiki shares, unless
+that parent is inside a git repo. If the wikis have different parents, or the
+parent is inside a git repo, `wiki init` asks you to pass a path or set
+`wikis_dir`. With the folder known, `wiki init --name payments` creates
+`<wikis_dir>/payments`, and `--dry-run` checks everything and writes nothing.
 
 ## Pages with images
 

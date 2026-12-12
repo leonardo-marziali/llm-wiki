@@ -7,7 +7,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from llm_wiki.config import WIKI_FILE, home_dir, load_config
+from llm_wiki import gitops
+from llm_wiki.config import (
+    WIKI_FILE,
+    home_dir,
+    load_config,
+    user_config_file,
+    user_wikis_dir,
+)
 from llm_wiki.errors import ConfigError, WikiError, WikiNotFound
 
 NOT_FOUND = "no wiki found: pass --wiki NAME|PATH or run `wiki init <path>`"
@@ -86,6 +93,39 @@ def registered_path(name: str) -> Path | None:
     """The path ``name`` is registered at, or None."""
     _, wikis = _read()
     return Path(wikis[name]) if name in wikis else None
+
+
+def wikis_dir() -> Path | None:
+    """The folder for new wikis: the `wikis_dir` setting, else the parent that
+    every live registry entry shares, else None.
+
+    A shared parent inside a git repo is not inferred: a wiki made there would
+    leave its files uncommitted in that repo, so it could not be ingested.
+    """
+    setting = user_wikis_dir()
+    if setting is not None:
+        return setting
+    _, wikis = _read()
+    parents = {
+        Path(p).resolve().parent
+        for p in wikis.values()
+        if (Path(p) / WIKI_FILE).is_file()
+    }
+    if len(parents) != 1:
+        return None
+    parent = parents.pop()
+    return None if gitops.enclosing_repo(parent) is not None else parent
+
+
+def default_wiki_path(name: str) -> Path:
+    """Where `wiki init` puts the wiki ``name`` when no path is given."""
+    folder = wikis_dir()
+    if folder is None:
+        raise WikiError(
+            "no folder for new wikis: pass a path or set wikis_dir in "
+            f"{user_config_file()}"
+        )
+    return folder / name
 
 
 def known_wikis() -> list[WikiRef]:

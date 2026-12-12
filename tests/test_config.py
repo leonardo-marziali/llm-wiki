@@ -9,6 +9,8 @@ from llm_wiki.config import (
     dump_config,
     load_config,
     load_profile,
+    user_config_file,
+    user_wikis_dir,
 )
 from llm_wiki.errors import ConfigError
 
@@ -199,3 +201,56 @@ def test_derived_warn_never_zero(tmp_path, make_wiki):
     cfg = load_config(root).model_copy(update={"caps": {"max_sources": 1}})
     report = lint(root, cfg, today=date(2026, 10, 26))
     assert "cap-sources-warn" not in {f.code for f in report.findings}
+
+
+def _user_config(text):
+    path = user_config_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def test_user_wikis_dir_missing_file_is_none():
+    assert user_wikis_dir() is None
+
+
+def test_user_wikis_dir_missing_key_is_none():
+    _user_config('[llm]\nplan_model = "x"\n')
+    assert user_wikis_dir() is None
+
+
+def test_user_wikis_dir_expands_tilde(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    _user_config('wikis_dir = "~/wikis"\n')
+    assert user_wikis_dir() == tmp_path / "wikis"
+
+
+def test_user_wikis_dir_relative_is_config_error():
+    _user_config('wikis_dir = "wikis"\n')
+    with pytest.raises(ConfigError, match="wikis_dir"):
+        user_wikis_dir()
+
+
+def test_user_wikis_dir_not_a_string_is_config_error():
+    _user_config("wikis_dir = 3\n")
+    with pytest.raises(ConfigError, match="wikis_dir"):
+        user_wikis_dir()
+
+
+def test_user_wikis_dir_invalid_toml_is_config_error():
+    _user_config("wikis_dir = \n")
+    with pytest.raises(ConfigError, match="invalid"):
+        user_wikis_dir()
+
+
+def test_user_wikis_dir_unknown_user_is_config_error():
+    _user_config('wikis_dir = "~no-such-user-llm-wiki/wikis"\n')
+    with pytest.raises(ConfigError, match="wikis_dir"):
+        user_wikis_dir()
+
+
+def test_user_wikis_dir_not_utf8_is_config_error():
+    path = user_config_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b'wikis_dir = "\xff"\n')
+    with pytest.raises(ConfigError, match="invalid"):
+        user_wikis_dir()

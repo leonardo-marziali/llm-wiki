@@ -499,6 +499,7 @@ You may always append to `wiki/open-questions.md`. Edit `wiki/overview.md` and
    convention and process pages.
 3. Label each fact [AS-IS] or [TO-BE], with the page link, raw footnote,
    confidence and `last_verified`. Flag pages past `review_after` as STALE.
-4. If the wiki lacks the answer, say "not in wiki" and suggest that the user run
-   `wiki ingest --note "…"`.
-5. Agents never edit this wiki. Capturing knowledge is a user command.
+4. If the wiki lacks the answer, say "not in wiki" and offer the `wiki-update`
+   skill, or `wiki ingest --note "…"` when the skill is not installed.
+5. Agents never write to this wiki without the user's explicit yes. To capture
+   knowledge, show the user a plan first, as the `wiki-update` skill does.

@@ -179,6 +179,29 @@ def _user_overrides() -> LlmOverrides:
         raise ConfigError(f"invalid [llm] in {path}: {e}") from None
 
 
+def user_wikis_dir() -> Path | None:
+    """The absolute `wikis_dir` of config.toml, ``~`` expanded; None when unset."""
+    path = user_config_file()
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+        raise ConfigError(f"invalid {path}: {e}") from None
+    value = data.get("wikis_dir")
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ConfigError(f"wikis_dir in {path} must be a string")
+    try:
+        folder = Path(value).expanduser()
+    except RuntimeError as e:
+        raise ConfigError(f"wikis_dir in {path}: {e}: {value}") from None
+    if not folder.is_absolute():
+        raise ConfigError(f"wikis_dir in {path} must be an absolute path: {value}")
+    return folder
+
+
 def load_llm_settings(wiki_root: Path | None) -> LlmSettings:
     """Defaults, then the user config.toml [llm], then the wiki's wiki.toml [llm]."""
     merged: dict = {}

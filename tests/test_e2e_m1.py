@@ -103,3 +103,28 @@ def test_e2e_m9_describe_rename_move(tmp_path, monkeypatch):
         .read_text(encoding="utf-8")
         .startswith("# notes: wiki rules\n\nTeam notes.\n")
     )
+
+
+def test_e2e_session_skills_setup(tmp_path, monkeypatch):
+    wikis = tmp_path / "wikis"
+    wikis.mkdir()
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    (home / "config.toml").write_text(f'wikis_dir = "{wikis}"\n', encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    res = runner.invoke(app, ["init", "--dry-run", "--name", "kb"])
+    assert res.exit_code == 0, res.output
+    assert f"would create wiki kb at {wikis / 'kb'}" in res.output
+    assert not (wikis / "kb").exists()
+
+    res = runner.invoke(app, ["init", "--name", "kb"])
+    assert res.exit_code == 0, res.output
+    assert (wikis / "kb" / "wiki.toml").is_file()
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    res = runner.invoke(app, ["skill", "install", "--project", str(repo)])
+    assert res.exit_code == 0, res.output
+    for name in ("wiki-lookup", "wiki-update", "wiki-create"):
+        assert (repo / ".claude" / "skills" / name / "SKILL.md").is_file()

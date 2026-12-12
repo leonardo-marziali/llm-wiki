@@ -195,7 +195,7 @@ def check_name_free(name: str, root: Path) -> None:
         )
 
 
-def _reregister(root: Path, name: str | None) -> InitResult:
+def _reregister(root: Path, name: str | None, dry_run: bool = False) -> InitResult:
     """Register the existing wiki at ``root`` again; ``name`` must match it."""
     cfg = load_config(root)
     if name is not None and name != cfg.name:
@@ -204,7 +204,8 @@ def _reregister(root: Path, name: str | None) -> InitResult:
             f"drop --name or pass --name {cfg.name}"
         )
     check_name_free(cfg.name, root)
-    register(cfg.name, root)
+    if not dry_run:
+        register(cfg.name, root)
     return InitResult(WikiRef(cfg.name, root, "registry"), created=False)
 
 
@@ -249,6 +250,10 @@ def _git_identity(
     return ask_identity()
 
 
+def _placeholder_identity() -> tuple[str, str]:
+    return "", ""
+
+
 def _commit_new_wiki(
     root: Path, name: str, empty_clone: bool, identity: tuple[str, str] | None
 ) -> None:
@@ -270,16 +275,18 @@ def init_wiki(
     description: str = "",
     today: date | None = None,
     ask_identity: Callable[[], tuple[str, str]] | None = None,
+    dry_run: bool = False,
 ) -> InitResult:
     """Create or register a wiki.
 
     ``ask_identity`` supplies a git ``(name, email)`` when git has none; init
     saves it in the new repo's own config. Without it, a missing identity is an
-    error.
+    error. With ``dry_run``, every check runs in the same order but nothing is
+    written or registered, and ``ask_identity`` is never called.
     """
     root = Path(path).resolve()
     if (root / WIKI_FILE).is_file():
-        return _reregister(root, name)
+        return _reregister(root, name, dry_run)
     empty_clone = _is_empty_clone(root)
     if root.exists() and not empty_clone and (not root.is_dir() or any(root.iterdir())):
         raise WikiError(f"{root} is not empty and not a wiki")
@@ -295,7 +302,14 @@ def init_wiki(
         raise WikiError(f"{root} is inside a .git directory")
     # an empty clone is its own repo, not a host: init commits into it
     host_repo = None if empty_clone else gitops.enclosing_repo(root)
+    if dry_run and ask_identity is not None:
+        # the real run would ask: do not prompt in a preview
+        ask_identity = _placeholder_identity
     identity = _git_identity(root, host_repo, ask_identity)
+    if dry_run:
+        return InitResult(
+            WikiRef(name, root, "registry"), created=True, host_repo=host_repo
+        )
     today = today or date.today()
 
     created_top = _first_missing(root)

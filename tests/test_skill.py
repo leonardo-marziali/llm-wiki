@@ -12,7 +12,9 @@ from llm_wiki.init import init_wiki
 from llm_wiki.skill import (
     POINTER_BEGIN,
     POINTER_END,
+    SKILLS,
     install_skill,
+    install_skills,
     render_pointer,
     render_skill,
     user_skills_dir,
@@ -56,7 +58,6 @@ def test_skill_body_carries_the_answer_rules():
         "[TO-BE]",
         "STALE",
         "not in wiki",
-        'wiki ingest --note "…"',
     ):
         assert needle in body, needle
 
@@ -131,10 +132,15 @@ def test_pointer_appended_to_existing_claude_md(tmp_path):
 def test_cli_skill_install_project(tmp_path):
     r = CliRunner().invoke(app, ["skill", "install", "--project", str(tmp_path)])
     assert r.exit_code == 0, r.output
-    path = tmp_path / ".claude" / "skills" / "wiki-lookup" / "SKILL.md"
-    assert f"wiki-lookup {__version__} installed at {path}" in r.output
+    skills = tmp_path / ".claude" / "skills"
+    for name in SKILLS:
+        path = skills / name / "SKILL.md"
+        assert f"{name} {__version__} installed at {path}" in r.output
+    assert len(r.output.splitlines()) == 3
     r = CliRunner().invoke(app, ["skill", "install", "--project", str(tmp_path)])
-    assert f"wiki-lookup {__version__} already installed at {path}" in r.output
+    for name in SKILLS:
+        path = skills / name / "SKILL.md"
+        assert f"{name} {__version__} already installed at {path}" in r.output
 
 
 def test_cli_skill_install_user(monkeypatch, tmp_path):
@@ -178,6 +184,13 @@ def test_package_data_complete():
     ]
     assert "templates/skill-wiki-lookup.md" in files
     assert "templates/claude-pointer.md" in files
+    for name in (
+        "skill-wiki-update.md",
+        "skill-wiki-create.md",
+        "skill-session-source.md",
+        "skill-create-steps.md",
+    ):
+        assert f"templates/{name}" in files, name
     for rel in files:
         assert (pkg / rel).is_file(), rel
 
@@ -192,3 +205,152 @@ def test_skill_body_covers_lookups_across_several_wikis():
         "say they conflict",
     ):
         assert needle in body, needle
+
+
+def capture_tools(name: str) -> str:
+    return (
+        f"Read Grep Glob Edit(//tmp/{name}/**) Bash(wiki status *) "
+        "Bash(wiki search *) Bash(wiki init --dry-run *)"
+    )
+
+
+def flat(text: str) -> str:
+    return " ".join(text.split())
+
+
+def test_all_skills_render_and_stamp():
+    assert SKILLS == ("wiki-lookup", "wiki-update", "wiki-create")
+    for name in SKILLS:
+        text = render_skill(name)
+        fm = frontmatter(text)
+        assert fm["name"] == name
+        assert fm["metadata"] == {"llm-wiki-version": __version__}
+        assert len(fm["description"]) <= 1024
+        assert "{" not in text, name
+
+
+def test_capture_descriptions_third_person():
+    assert frontmatter(render_skill("wiki-update"))["description"].startswith(
+        "Captures"
+    )
+    assert frontmatter(render_skill("wiki-create"))["description"].startswith("Creates")
+
+
+def test_invocation_rules():
+    for name in SKILLS:
+        fm = frontmatter(render_skill(name))
+        assert (fm.get("disable-model-invocation") is True) == (
+            name == "wiki-create"
+        ), name
+
+
+def test_no_skill_preapproves_ingest_or_init():
+    for name in SKILLS:
+        fm = frontmatter(render_skill(name))
+        tools = fm["allowed-tools"]
+        assert "wiki ingest" not in tools, name
+        entries = tools.split("Bash(")[1:]
+        for entry in entries:
+            if entry.startswith("wiki init"):
+                assert "--dry-run" in entry, name
+    for name in ("wiki-update", "wiki-create"):
+        fm = frontmatter(render_skill(name))
+        assert fm["allowed-tools"] == capture_tools(name), name
+        assert fm["disallowed-tools"] == "Edit", name
+
+
+def test_update_body_rules():
+    body = flat(render_skill("wiki-update"))
+    for needle in (
+        "nothing worth capturing",
+        "at most 3",
+        "session-<yyyy-mm-dd>-<topic-slug>.md",
+        "wiki status --wiki <name> --format json",
+        "--yes",
+        "explicit yes",
+        "10-minute",
+        "git revert",
+        "wiki init --dry-run",
+        "## Evidence",
+        "Unverified:",
+        "The new wiki counts toward the 3",
+        "the new wiki is the only target",
+        "Write its source as in step 3, in `/tmp/wiki-update/<new-name>/`",
+        "path and its source file",
+        "sources` equals `max_sources`",
+        "nothing to do",
+        "the wiki's `inbox/`",
+        "per-source status",
+        "`!`",
+    ):
+        assert needle in body, needle
+
+
+def test_create_body_rules():
+    body = flat(render_skill("wiki-create"))
+    for needle in (
+        "wiki init --dry-run",
+        "wikis_dir",
+        "what belongs and what does not",
+        "## Facts",
+        "explicit yes",
+        "nothing to do",
+        "the wiki's `inbox/`",
+        "per-source status",
+        "The new wiki exists and is empty",
+    ):
+        assert needle in body, needle
+
+
+def test_capture_sources_stay_in_the_allowed_folder():
+    for name in ("wiki-update", "wiki-create"):
+        body = flat(render_skill(name))
+        assert f"/tmp/{name}/" in body, name
+        other = "wiki-create" if name == "wiki-update" else "wiki-update"
+        assert f"/tmp/{other}/" not in body, name
+
+
+def test_create_steps_refuse_a_host_repo():
+    for name in ("wiki-update", "wiki-create"):
+        body = flat(render_skill(name))
+        for needle in (
+            "inside existing git repository",
+            "Do not create a wiki there",
+            "outside any git repo",
+            "--description '<description>'",
+            "must not contain `'`",
+        ):
+            assert needle in body, (name, needle)
+        assert "each ingest switches that repo's branch" not in body, name
+
+
+def test_lookup_offers_update():
+    body = render_skill()
+    assert "wiki-update" in body
+    assert "--note" not in body
+
+
+def test_install_skills_writes_three(tmp_path):
+    results = install_skills(tmp_path)
+    assert [(n, c) for n, _, c in results] == [(n, True) for n in SKILLS]
+    for name, path, _ in results:
+        assert path == tmp_path / name / "SKILL.md"
+        assert path.read_text(encoding="utf-8") == render_skill(name)
+    again = install_skills(tmp_path)
+    assert [c for _, _, c in again] == [False, False, False]
+
+
+def test_install_skills_foreign_file_writes_nothing(tmp_path):
+    # Review Focus 1
+    foreign = tmp_path / "wiki-create" / "SKILL.md"
+    foreign.parent.mkdir(parents=True)
+    foreign.write_text("---\nname: wiki-create\n---\nmine\n", encoding="utf-8")
+    with pytest.raises(WikiError, match="--force") as err:
+        install_skills(tmp_path)
+    assert str(foreign) in str(err.value)
+    assert not (tmp_path / "wiki-lookup").exists()
+    assert not (tmp_path / "wiki-update").exists()
+    assert foreign.read_text(encoding="utf-8").endswith("mine\n")
+    results = install_skills(tmp_path, force=True)
+    assert [c for _, _, c in results] == [True, True, True]
+    assert foreign.read_text(encoding="utf-8") == render_skill("wiki-create")
