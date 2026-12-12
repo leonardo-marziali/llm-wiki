@@ -695,6 +695,20 @@ docs/superpowers/specs/2026-10-26-llm-wiki-design.md   (this design, committed)
 
 13. **Session capture:** the `wiki-update` and `wiki-create` skills,
     `wikis_dir`, and `wiki init` without a path or with `--dry-run` (§2, §7).
+    _Done 2026-12-12: 1108 offline tests. Two real runs in a scratch home with
+    `claude -p`, each a plan turn and then a "yes" turn. Into an existing wiki:
+    the plan showed the target, the source outline and 0 of 100 slots, and
+    nothing ran before the yes; the ingest added a conventions page with 0 lint
+    errors. With no fitting wiki: the skill proposed `platform-operations` under
+    `wikis_dir`, dry-ran it, and after the yes ran init and the ingest (0 lint
+    errors). The first try found that Claude Code ignores `Write(//tmp/…/**)` in
+    a skill's `allowed-tools`; probes showed that `Edit(//tmp/…/**)` allows the
+    Write tool inside the folder and denies it outside, even with
+    `disallowed-tools: Edit`, so the skills use that. Total cost $1.22: $0.52
+    and $0.55 for the two runs, $0.135 for the denied first try and $0.016 for
+    the probes. Left: no explicit stop when the user gives no folder outside a
+    git repo; `wiki-update` does not say a new wiki stays empty when its ingest
+    is denied._
 
 ## 12. Verification
 
