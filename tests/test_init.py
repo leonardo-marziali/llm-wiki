@@ -623,3 +623,123 @@ def test_new_wiki_ignores_os_metadata_files(tmp_path):
     for rel in (".DS_Store", "wiki/.DS_Store", "raw/Thumbs.db", "wiki/desktop.ini"):
         (root / rel).write_bytes(b"\0")
     assert preflight_git(root) == "main"
+
+
+def _no_git_identity(tmp_path, monkeypatch):
+    for var in (
+        "GIT_AUTHOR_NAME",
+        "GIT_AUTHOR_EMAIL",
+        "GIT_COMMITTER_NAME",
+        "GIT_COMMITTER_EMAIL",
+    ):
+        monkeypatch.delenv(var, raising=False)
+    empty = tmp_path / "empty-gitconfig"
+    empty.write_text("", encoding="utf-8")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(empty))
+    monkeypatch.setenv("GIT_CONFIG_SYSTEM", str(empty))
+
+
+def _set_wikis_dir(tmp_path, folder):
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    (home / "config.toml").write_text(f'wikis_dir = "{folder}"\n', encoding="utf-8")
+
+
+def test_dry_run_writes_nothing(tmp_path):
+    root = tmp_path / "x" / "y" / "w"
+    res = init_wiki(root, today=TODAY, dry_run=True)
+    assert res.created is True
+    assert res.ref.name == "w"
+    assert res.ref.path == root.resolve()
+    assert not (tmp_path / "x").exists()
+    assert registry.registered_path("w") is None
+
+
+def test_dry_run_existing_wiki_reports_register(tmp_path):
+    root = tmp_path / "w"
+    init_wiki(root, name="acme", today=TODAY)
+    registry.registry_file().unlink()
+    res = init_wiki(root, today=TODAY, dry_run=True)
+    assert res.created is False
+    assert res.ref.name == "acme"
+    assert registry.registered_path("acme") is None
+
+
+def test_dry_run_refuses_like_init(tmp_path):
+    full = tmp_path / "full"
+    full.mkdir()
+    (full / "x").write_text("x", encoding="utf-8")
+    with pytest.raises(WikiError, match="not empty and not a wiki"):
+        init_wiki(full, dry_run=True)
+    init_wiki(tmp_path / "a", name="taken", today=TODAY)
+    with pytest.raises(WikiError, match="already registered"):
+        init_wiki(tmp_path / "b", name="taken", dry_run=True)
+    with pytest.raises(WikiError, match="invalid wiki name"):
+        init_wiki(tmp_path / "c", name="Bad Name", dry_run=True)
+    assert not (tmp_path / "b").exists()
+
+
+def test_dry_run_missing_identity_without_ask(tmp_path, monkeypatch):
+    _no_git_identity(tmp_path, monkeypatch)
+    root = tmp_path / "w"
+    with pytest.raises(GitError, match=r"configure git user\.name"):
+        init_wiki(root, dry_run=True)
+    assert not root.exists()
+    assert registry.registered_path("w") is None
+
+
+def test_dry_run_never_asks_for_an_identity(tmp_path, monkeypatch):
+    _no_git_identity(tmp_path, monkeypatch)
+
+    def ask() -> tuple[str, str]:
+        raise AssertionError("must not ask")
+
+    res = init_wiki(tmp_path / "w", dry_run=True, ask_identity=ask)
+    assert res.created is True
+    assert not (tmp_path / "w").exists()
+
+
+def test_cli_init_without_path_uses_wikis_dir(tmp_path):
+    folder = tmp_path / "wikis"
+    _set_wikis_dir(tmp_path, folder)
+    r = CliRunner().invoke(app, ["init", "--name", "acme"])
+    assert r.exit_code == 0, r.output
+    assert r.stdout.strip() == f"created wiki acme at {(folder / 'acme').resolve()}"
+    assert (folder / "acme" / "wiki.toml").is_file()
+
+
+def test_cli_init_without_path_or_name_exit_2():
+    r = CliRunner().invoke(app, ["init"])
+    assert r.exit_code == 2
+    assert "pass a path, or --name" in r.stderr
+
+
+def test_cli_init_without_path_no_folder_exit_2(tmp_path):
+    init_wiki(tmp_path / "p1" / "a", today=TODAY)
+    init_wiki(tmp_path / "p2" / "b", today=TODAY)
+    r = CliRunner().invoke(app, ["init", "--name", "acme"])
+    assert r.exit_code == 2
+    assert "set wikis_dir" in r.stderr
+
+
+def test_cli_init_dry_run_messages(tmp_path):
+    folder = tmp_path / "wikis"
+    root = folder / "acme"
+    r = CliRunner().invoke(app, ["init", str(root), "--name", "acme", "--dry-run"])
+    assert r.exit_code == 0, r.output
+    assert r.stdout.strip() == f"would create wiki acme at {root.resolve()}"
+    assert not folder.exists()
+    host = _host_repo(tmp_path)
+    wiki = host / "wiki"
+    r = CliRunner().invoke(app, ["init", str(wiki), "--name", "acme", "--dry-run"])
+    assert r.exit_code == 0, r.output
+    assert r.stdout.strip() == (
+        f"would create wiki acme at {wiki.resolve()} "
+        f"inside existing git repository {host.resolve()} "
+        "(each ingest switches its branch)"
+    )
+    assert not wiki.exists()
+    init_wiki(root, name="acme", today=TODAY)
+    r = CliRunner().invoke(app, ["init", str(root), "--dry-run"])
+    assert r.exit_code == 0, r.output
+    assert r.stdout.strip() == f"would register existing wiki acme at {root.resolve()}"

@@ -75,8 +75,10 @@ def _ask_git_identity() -> tuple[str, str]:
 
 @app.command()
 def init(
-    path: Path = typer.Argument(
-        ..., help="Directory for the new wiki (or an existing wiki)."
+    path: Path | None = typer.Argument(
+        None,
+        help="Directory for the new wiki (or an existing wiki); "
+        "default: --name under wikis_dir.",
     ),
     name: str | None = typer.Option(
         None, "--name", help="Wiki name (default: the slugged directory name)."
@@ -85,21 +87,42 @@ def init(
     description: str = typer.Option(
         "", "--description", help="One line: what belongs in this wiki."
     ),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Run every check and say what would happen."
+    ),
 ) -> None:
     """Create a wiki (own git repo, or a folder in an existing repo) or register an
     existing one.
     """
+    from llm_wiki import registry
     from llm_wiki.init import init_wiki
 
     if profile not in ("software", "general"):
         raise WikiError("--profile must be software or general")
+    if path is None:
+        if name is None:
+            raise WikiError("pass a path, or --name to create the wiki under wikis_dir")
+        path = registry.default_wiki_path(name)
     res = init_wiki(
         path,
         name=name,
         profile=profile,
         description=description,
         ask_identity=_ask_git_identity if _is_tty() else None,
+        dry_run=dry_run,
     )
+    if dry_run:
+        if not res.created:
+            typer.echo(f"would register existing wiki {res.ref.name} at {res.ref.path}")
+            return
+        msg = f"would create wiki {res.ref.name} at {res.ref.path}"
+        if res.host_repo is not None:
+            msg += (
+                f" inside existing git repository {res.host_repo}"
+                " (each ingest switches its branch)"
+            )
+        typer.echo(msg)
+        return
     verb = "created wiki" if res.created else "registered existing wiki"
     msg = f"{verb} {res.ref.name} at {res.ref.path}"
     if res.host_repo is not None:
