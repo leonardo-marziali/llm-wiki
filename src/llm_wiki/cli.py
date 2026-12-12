@@ -572,7 +572,7 @@ def move(
     typer.echo(f"moved wiki {ref.name} to {ref.path}")
 
 
-skill_app = typer.Typer(no_args_is_help=True, help="Manage the wiki-lookup skill.")
+skill_app = typer.Typer(no_args_is_help=True, help="Manage the wiki skills.")
 app.add_typer(skill_app, name="skill")
 
 
@@ -588,19 +588,19 @@ def skill_install(
     ),
     wiki: str | None = typer.Option(None, "--wiki", help=_WIKI_HELP),
     force: bool = typer.Option(
-        False, "--force", help="Replace a wiki-lookup skill llm-wiki did not write."
+        False, "--force", help="Replace skills llm-wiki did not write."
     ),
 ) -> None:
-    """Install the read-only wiki-lookup skill (idempotent)."""
+    """Install the wiki-lookup, wiki-update and wiki-create skills (idempotent)."""
     from llm_wiki import registry, skill
 
     if pointer and project is None:
         raise WikiError("--pointer needs --project DIR")
     ref = registry.resolve(wiki, project) if pointer and project else None
     target = project / ".claude" / "skills" if project else skill.user_skills_dir()
-    path, changed = skill.install_skill(target, force=force)
-    state = "installed" if changed else "already installed"
-    typer.echo(f"{skill.SKILL_NAME} {__version__} {state} at {path}")
+    for name, path, changed in skill.install_skills(target, force=force):
+        state = "installed" if changed else "already installed"
+        typer.echo(f"{name} {__version__} {state} at {path}")
     if ref is not None and project is not None:
         claude_md, _ = skill.write_pointer(project, ref.name)
         typer.echo(f"pointer to wiki {ref.name} written to {claude_md}")
