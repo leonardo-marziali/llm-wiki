@@ -156,8 +156,9 @@ The daily loop is `wiki ingest`; everything else is occasional.
     there are, and the skill uses it.
   - `wikis_dir` in `$LLM_WIKI_HOME/config.toml` names the folder new wikis go in
     when `wiki init` gets no path. When it is unset, the folder is the one
-    parent every registered wiki shares, if there is exactly one. Otherwise
-    `wiki init` without a path refuses: pass a path or set `wikis_dir`.
+    parent every registered wiki shares, if there is exactly one and it is not
+    inside a git repo. Otherwise `wiki init` without a path refuses: pass a path
+    or set `wikis_dir`.
 
 ## 3. Wiki layout (its own git repo, or a folder inside an existing repo)
 
@@ -449,6 +450,8 @@ instead of hanging; `--restricted` confines edits to the cwd).
     description-based routing of `wiki-lookup`.
   - Neither pre-approves `wiki ingest` or `wiki init` (other than
     `wiki init --dry-run`), so Claude Code's permission prompt is a second gate.
+    The Write tool is pre-approved only under the skill's own temp folder:
+    `Write(//tmp/wiki-update/**)` or `Write(//tmp/wiki-create/**)`.
   - The source: one Markdown file per target wiki, written to a temp dir as
     `session-<yyyy-mm-dd>-<topic-slug>.md`. It holds the title, date, repo and
     branch; facts labelled as-is or to-be; decisions with their reason;
@@ -466,8 +469,9 @@ instead of hanging; `--restricted` confines edits to the cwd).
   - When no wiki fits, `wiki-update` proposes a new one: a kebab-case name, a
     description that says what belongs and what does not, the profile, and the
     path from `wiki init --name N --dry-run`. On a yes it runs `wiki init` and
-    then the ingest. `wiki-create` follows the same steps. A path inside a git
-    repo is shown with a warning: each ingest switches that repo's branch.
+    then the ingest. `wiki-create` follows the same steps. The skills refuse a
+    path inside a git repo: the new wiki's files would stay uncommitted there,
+    so the ingest could not run. They ask for a folder outside any git repo.
 - Agents never write a wiki without the user's explicit yes.
 
 ## 8. Lint (`lint.py`)

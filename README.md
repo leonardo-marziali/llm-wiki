@@ -46,13 +46,14 @@ found through `--wiki NAME|PATH`, the current directory, the registry
 of wiki directories separated by the platform path separator. Running
 `wiki init` on an existing or cloned wiki only registers it.
 
-Claude Code asks once before it runs the skill. Once you approve, the skill's
-own `allowed-tools` cover `wiki status`, `wiki search` and reading pages. The
-skill lists the wikis with `wiki status --all --brief`, which reads only each
-`wiki.toml`, so it stays fast however many wikis you have. A skill installed by
-an older version runs the full `status --all`; run `wiki skill install` again to
-refresh it. To skip the prompt, for example in headless `claude -p` runs, add
-`"Skill(wiki-lookup)"` to `permissions.allow` in your Claude Code settings.
+Claude Code asks once before it runs `wiki-lookup`. Once you approve, the
+skill's own `allowed-tools` cover `wiki status`, `wiki search` and reading
+pages. The skill lists the wikis with `wiki status --all --brief`, which reads
+only each `wiki.toml`, so it stays fast however many wikis you have. A skill
+installed by an older version runs the full `status --all`; run
+`wiki skill install` again to refresh it. To skip the prompt, for example in
+headless `claude -p` runs, add `"Skill(wiki-lookup)"` to `permissions.allow` in
+your Claude Code settings.
 
 To make one repo prefer a wiki, run
 `wiki skill install --project <repo> --pointer --wiki <name>`. It writes a short
@@ -140,18 +141,26 @@ session learned into a wiki source.
 
 Both skills work the same way:
 
-- They write one Markdown source per wiki to a temp dir, never into a wiki.
+- They write one Markdown source per wiki to `/tmp/wiki-update/` or
+  `/tmp/wiki-create/`, never into a wiki. The Write tool is pre-approved only
+  there.
 - They show a plan: the wikis, the sources, and the paid ingest. Nothing that
   writes a wiki runs before your explicit yes.
 - Claude Code then asks for permission to run `wiki ingest` and `wiki init`.
-  Neither is pre-approved. Only `wiki init --dry-run` is.
-- The ingest runs with `--yes`. The skill reports the outcome. To undo an
-  accepted ingest, run `git revert` on its commit in the wiki.
+  Neither is pre-approved. `wiki status`, `wiki search` and
+  `wiki init --dry-run` are.
+- They refuse to create a wiki inside a git repo, such as your project: the new
+  wiki's files would stay uncommitted there, so the ingest could not run. They
+  ask for a folder outside any git repo.
+- The ingest runs with `--yes`. The skill reports the outcome and the ingest's
+  summary. To undo an accepted ingest, run `git revert` on its commit in the
+  wiki.
 - Each capture adds one source to the wiki's `raw/`, so it uses one of the 100
   source slots.
 
-To skip the permission prompt for `wiki-update`, add `"Skill(wiki-update)"` to
-`permissions.allow` in your Claude Code settings.
+To skip the prompt that loads `wiki-update`, add `"Skill(wiki-update)"` to
+`permissions.allow` in your Claude Code settings. It skips only that prompt:
+`wiki ingest` and `wiki init` still ask.
 
 New wikis go under `wikis_dir`, a setting in `$LLM_WIKI_HOME/config.toml`:
 
@@ -159,8 +168,9 @@ New wikis go under `wikis_dir`, a setting in `$LLM_WIKI_HOME/config.toml`:
 wikis_dir = "/home/me/wikis"
 ```
 
-Without it, the folder is the parent that every registered wiki shares. If the
-wikis have different parents, `wiki init` asks you to pass a path or set
+Without it, the folder is the parent that every registered wiki shares, unless
+that parent is inside a git repo. If the wikis have different parents, or the
+parent is inside a git repo, `wiki init` asks you to pass a path or set
 `wikis_dir`. With the folder known, `wiki init --name payments` creates
 `<wikis_dir>/payments`, and `--dry-run` checks everything and writes nothing.
 

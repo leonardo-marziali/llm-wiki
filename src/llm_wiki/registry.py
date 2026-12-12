@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from llm_wiki import gitops
 from llm_wiki.config import (
     WIKI_FILE,
     home_dir,
@@ -97,6 +98,9 @@ def registered_path(name: str) -> Path | None:
 def wikis_dir() -> Path | None:
     """The folder for new wikis: the `wikis_dir` setting, else the parent that
     every live registry entry shares, else None.
+
+    A shared parent inside a git repo is not inferred: a wiki made there would
+    leave its files uncommitted in that repo, so it could not be ingested.
     """
     setting = user_wikis_dir()
     if setting is not None:
@@ -107,7 +111,10 @@ def wikis_dir() -> Path | None:
         for p in wikis.values()
         if (Path(p) / WIKI_FILE).is_file()
     }
-    return parents.pop() if len(parents) == 1 else None
+    if len(parents) != 1:
+        return None
+    parent = parents.pop()
+    return None if gitops.enclosing_repo(parent) is not None else parent
 
 
 def default_wiki_path(name: str) -> Path:

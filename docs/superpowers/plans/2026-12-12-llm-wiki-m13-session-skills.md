@@ -32,11 +32,11 @@ bullets), §11 item 13.
 - `wiki-create` frontmatter has `disable-model-invocation: true`; `wiki-update`
   does not.
 - No skill's `allowed-tools` pre-approves `wiki ingest` or a real `wiki init`.
-  `wiki-update` and `wiki-create` allow exactly the string below, and disallow
-  `Edit`:
+  `wiki-update` and `wiki-create` allow exactly the string below, with `<skill>`
+  the skill's own name, and disallow `Edit`:
 
   ```text
-  Read Grep Glob Write Bash(wiki status *) Bash(wiki search *) Bash(wiki init --dry-run *)
+  Read Grep Glob Write(//tmp/<skill>/**) Bash(wiki status *) Bash(wiki search *) Bash(wiki init --dry-run *)
   ```
 
 - Source file name: `session-<yyyy-mm-dd>-<topic-slug>.md`, in a temp dir.

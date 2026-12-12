@@ -186,14 +186,17 @@ def user_wikis_dir() -> Path | None:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
-    except tomllib.TOMLDecodeError as e:
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
         raise ConfigError(f"invalid {path}: {e}") from None
     value = data.get("wikis_dir")
     if value is None:
         return None
     if not isinstance(value, str):
         raise ConfigError(f"wikis_dir in {path} must be a string")
-    folder = Path(value).expanduser()
+    try:
+        folder = Path(value).expanduser()
+    except RuntimeError as e:
+        raise ConfigError(f"wikis_dir in {path}: {e}: {value}") from None
     if not folder.is_absolute():
         raise ConfigError(f"wikis_dir in {path} must be an absolute path: {value}")
     return folder

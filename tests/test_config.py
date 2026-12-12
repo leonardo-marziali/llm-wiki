@@ -240,3 +240,17 @@ def test_user_wikis_dir_invalid_toml_is_config_error():
     _user_config("wikis_dir = \n")
     with pytest.raises(ConfigError, match="invalid"):
         user_wikis_dir()
+
+
+def test_user_wikis_dir_unknown_user_is_config_error():
+    _user_config('wikis_dir = "~no-such-user-llm-wiki/wikis"\n')
+    with pytest.raises(ConfigError, match="wikis_dir"):
+        user_wikis_dir()
+
+
+def test_user_wikis_dir_not_utf8_is_config_error():
+    path = user_config_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b'wikis_dir = "\xff"\n')
+    with pytest.raises(ConfigError, match="invalid"):
+        user_wikis_dir()

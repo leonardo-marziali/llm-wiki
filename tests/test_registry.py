@@ -1,4 +1,5 @@
 import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -261,6 +262,24 @@ def test_wikis_dir_ignores_env_entries(tmp_path, monkeypatch):
     init_wiki(tmp_path / "a" / "one")
     monkeypatch.setenv("LLM_WIKI_PATH", str(make_wiki(tmp_path / "e" / "env", "env")))
     assert wikis_dir() == (tmp_path / "a").resolve()
+
+
+def _host_repo(path):
+    path.mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", str(path)], check=True)
+    return path
+
+
+def test_wikis_dir_parent_inside_a_git_repo_is_none(tmp_path):
+    host = _host_repo(tmp_path / "project")
+    register("notes", make_wiki(host / "wiki", "notes"))
+    assert wikis_dir() is None
+
+
+def test_wikis_dir_setting_inside_a_git_repo_is_honoured(tmp_path):
+    host = _host_repo(tmp_path / "project")
+    _setting(f'wikis_dir = "{host / "wikis"}"\n')
+    assert wikis_dir() == host / "wikis"
 
 
 def test_wikis_dir_empty_registry_is_none():

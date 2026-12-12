@@ -501,4 +501,5 @@ You may always append to `wiki/open-questions.md`. Edit `wiki/overview.md` and
    confidence and `last_verified`. Flag pages past `review_after` as STALE.
 4. If the wiki lacks the answer, say "not in wiki" and offer the `wiki-update`
    skill, or `wiki ingest --note "…"` when the skill is not installed.
-5. Agents never edit this wiki. Capturing knowledge is a user command.
+5. Agents never write to this wiki without the user's explicit yes. To capture
+   knowledge, show the user a plan first, as the `wiki-update` skill does.

@@ -132,7 +132,6 @@ def test_pointer_appended_to_existing_claude_md(tmp_path):
 def test_cli_skill_install_project(tmp_path):
     r = CliRunner().invoke(app, ["skill", "install", "--project", str(tmp_path)])
     assert r.exit_code == 0, r.output
-    path = tmp_path / ".claude" / "skills" / "wiki-lookup" / "SKILL.md"
     skills = tmp_path / ".claude" / "skills"
     for name in SKILLS:
         path = skills / name / "SKILL.md"
@@ -208,10 +207,11 @@ def test_skill_body_covers_lookups_across_several_wikis():
         assert needle in body, needle
 
 
-CAPTURE_TOOLS = (
-    "Read Grep Glob Write Bash(wiki status *) Bash(wiki search *) "
-    "Bash(wiki init --dry-run *)"
-)
+def capture_tools(name: str) -> str:
+    return (
+        f"Read Grep Glob Write(//tmp/{name}/**) Bash(wiki status *) "
+        "Bash(wiki search *) Bash(wiki init --dry-run *)"
+    )
 
 
 def flat(text: str) -> str:
@@ -255,7 +255,7 @@ def test_no_skill_preapproves_ingest_or_init():
                 assert "--dry-run" in entry, name
     for name in ("wiki-update", "wiki-create"):
         fm = frontmatter(render_skill(name))
-        assert fm["allowed-tools"] == CAPTURE_TOOLS, name
+        assert fm["allowed-tools"] == capture_tools(name), name
         assert fm["disallowed-tools"] == "Edit", name
 
 
@@ -276,7 +276,12 @@ def test_update_body_rules():
         "The new wiki counts toward the 3",
         "the new wiki is the only target",
         "Write its source as in step 3, in `/tmp/wiki-update/<new-name>/`",
-        "any warning and its source file",
+        "path and its source file",
+        "sources` equals `max_sources`",
+        "nothing to do",
+        "the wiki's `inbox/`",
+        "per-source status",
+        "`!`",
     ):
         assert needle in body, needle
 
@@ -289,8 +294,34 @@ def test_create_body_rules():
         "what belongs and what does not",
         "## Facts",
         "explicit yes",
+        "nothing to do",
+        "the wiki's `inbox/`",
+        "per-source status",
+        "The new wiki exists and is empty",
     ):
         assert needle in body, needle
+
+
+def test_capture_sources_stay_in_the_allowed_folder():
+    for name in ("wiki-update", "wiki-create"):
+        body = flat(render_skill(name))
+        assert f"/tmp/{name}/" in body, name
+        other = "wiki-create" if name == "wiki-update" else "wiki-update"
+        assert f"/tmp/{other}/" not in body, name
+
+
+def test_create_steps_refuse_a_host_repo():
+    for name in ("wiki-update", "wiki-create"):
+        body = flat(render_skill(name))
+        for needle in (
+            "inside existing git repository",
+            "Do not create a wiki there",
+            "outside any git repo",
+            "--description '<description>'",
+            "must not contain `'`",
+        ):
+            assert needle in body, (name, needle)
+        assert "each ingest switches that repo's branch" not in body, name
 
 
 def test_lookup_offers_update():
