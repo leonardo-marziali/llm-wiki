@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v0.10.0 (2026-12-12)
+
+### Features
+
+- Add the wiki-update and wiki-create session capture skills
+  ([#23](https://github.com/leonardo-marziali/llm-wiki/pull/23),
+  [`b59ffdc`](https://github.com/leonardo-marziali/llm-wiki/commit/b59ffdcaac9eba08c68396a66930add1ba4f3e05))
+
+
 ## v0.9.1 (2026-12-08)
 
 ### Bug Fixes
