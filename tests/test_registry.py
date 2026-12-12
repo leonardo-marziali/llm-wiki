@@ -3,9 +3,24 @@ from pathlib import Path
 
 import pytest
 
-from llm_wiki.config import WIKI_FILE, WikiConfig, dump_config, load_profile
-from llm_wiki.errors import ConfigError, WikiNotFound
-from llm_wiki.registry import find_root, known_wikis, register, registry_file, resolve
+from llm_wiki.config import (
+    WIKI_FILE,
+    WikiConfig,
+    dump_config,
+    load_profile,
+    user_config_file,
+)
+from llm_wiki.errors import ConfigError, WikiError, WikiNotFound
+from llm_wiki.init import init_wiki
+from llm_wiki.registry import (
+    default_wiki_path,
+    find_root,
+    known_wikis,
+    register,
+    registry_file,
+    resolve,
+    wikis_dir,
+)
 
 
 def make_wiki(root: Path, name: str) -> Path:
@@ -208,3 +223,55 @@ def test_set_path_repoints(tmp_path):
     set_path("b", p2)
     assert registered_path("b") == p2.resolve()
     assert _default() == "a"
+
+
+def _setting(text):
+    f = user_config_file()
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(text, encoding="utf-8")
+
+
+def test_wikis_dir_prefers_the_setting(tmp_path):
+    register("one", make_wiki(tmp_path / "a" / "one", "one"))
+    register("two", make_wiki(tmp_path / "a" / "two", "two"))
+    _setting(f'wikis_dir = "{tmp_path / "b"}"\n')
+    assert wikis_dir() == tmp_path / "b"
+
+
+def test_wikis_dir_shared_parent(tmp_path):
+    init_wiki(tmp_path / "w" / "one")
+    init_wiki(tmp_path / "w" / "two")
+    assert wikis_dir() == (tmp_path / "w").resolve()
+
+
+def test_wikis_dir_different_parents_is_none(tmp_path):
+    init_wiki(tmp_path / "a" / "one")
+    init_wiki(tmp_path / "b" / "two")
+    assert wikis_dir() is None
+
+
+def test_wikis_dir_ignores_stale_entries(tmp_path):
+    init_wiki(tmp_path / "a" / "one")
+    register("gone", make_wiki(tmp_path / "b" / "gone", "gone"))
+    (tmp_path / "b" / "gone" / WIKI_FILE).unlink()
+    assert wikis_dir() == (tmp_path / "a").resolve()
+
+
+def test_wikis_dir_ignores_env_entries(tmp_path, monkeypatch):
+    init_wiki(tmp_path / "a" / "one")
+    monkeypatch.setenv("LLM_WIKI_PATH", str(make_wiki(tmp_path / "e" / "env", "env")))
+    assert wikis_dir() == (tmp_path / "a").resolve()
+
+
+def test_wikis_dir_empty_registry_is_none():
+    assert wikis_dir() is None
+
+
+def test_default_wiki_path_joins_the_name(tmp_path):
+    _setting(f'wikis_dir = "{tmp_path}"\n')
+    assert default_wiki_path("notes") == tmp_path / "notes"
+
+
+def test_default_wiki_path_refuses_without_a_folder():
+    with pytest.raises(WikiError, match="pass a path or set wikis_dir"):
+        default_wiki_path("notes")
