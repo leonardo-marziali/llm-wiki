@@ -143,7 +143,8 @@ Both skills work the same way:
 
 - They write one Markdown source per wiki to `/tmp/wiki-update/` or
   `/tmp/wiki-create/`, never into a wiki. The Write tool is pre-approved only
-  there.
+  there. Claude Code applies `Edit(...)` path rules to the Write tool, so the
+  rule lets the skill write its sources there and nowhere else.
 - They show a plan: the wikis, the sources, and the paid ingest. Nothing that
   writes a wiki runs before your explicit yes.
 - Claude Code then asks for permission to run `wiki ingest` and `wiki init`.

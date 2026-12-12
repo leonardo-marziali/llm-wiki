@@ -209,7 +209,7 @@ def test_skill_body_covers_lookups_across_several_wikis():
 
 def capture_tools(name: str) -> str:
     return (
-        f"Read Grep Glob Write(//tmp/{name}/**) Bash(wiki status *) "
+        f"Read Grep Glob Edit(//tmp/{name}/**) Bash(wiki status *) "
         "Bash(wiki search *) Bash(wiki init --dry-run *)"
     )
 

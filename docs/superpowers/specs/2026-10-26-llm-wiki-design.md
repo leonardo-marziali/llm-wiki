@@ -451,7 +451,9 @@ instead of hanging; `--restricted` confines edits to the cwd).
   - Neither pre-approves `wiki ingest` or `wiki init` (other than
     `wiki init --dry-run`), so Claude Code's permission prompt is a second gate.
     The Write tool is pre-approved only under the skill's own temp folder:
-    `Write(//tmp/wiki-update/**)` or `Write(//tmp/wiki-create/**)`.
+    `Edit(//tmp/wiki-update/**)` or `Edit(//tmp/wiki-create/**)`. Claude Code
+    applies `Edit(...)` path rules to the Write tool, so the rule lets the skill
+    write its sources there and nowhere else.
   - The source: one Markdown file per target wiki, written to a temp dir as
     `session-<yyyy-mm-dd>-<topic-slug>.md`. It holds the title, date, repo and
     branch; facts labelled as-is or to-be; decisions with their reason;

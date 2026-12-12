@@ -7,8 +7,8 @@ description:
   runs it.
 disable-model-invocation: true
 allowed-tools:
-  Read Grep Glob Write(//tmp/wiki-create/**) Bash(wiki status *) Bash(wiki
-  search *) Bash(wiki init --dry-run *)
+  Read Grep Glob Edit(//tmp/wiki-create/**) Bash(wiki status *) Bash(wiki search
+  *) Bash(wiki init --dry-run *)
 disallowed-tools: Edit
 metadata:
   llm-wiki-version: "{version}"
@@ -31,7 +31,8 @@ user's explicit yes to your plan.
 3. Write the source with the Write tool, as described in "The source" below.
    Name it `session-<yyyy-mm-dd>-<topic-slug>.md`. Put it in
    `/tmp/wiki-create/`. The Write tool is pre-approved only there. Never write
-   inside a wiki.
+   inside a wiki. Claude Code applies `Edit(...)` path rules to the Write tool,
+   so the rule lets the skill write its sources there and nowhere else.
 4. Plan the new wiki with the steps in "New wiki" below.
 5. Show the plan, then ask whether to run it. The plan lists:
    - the new wiki: name, description, profile and path;

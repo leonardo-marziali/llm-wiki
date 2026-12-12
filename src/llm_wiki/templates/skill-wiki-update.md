@@ -9,8 +9,8 @@ description:
   answered "not in wiki" or the chat found new verified facts. Never runs
   unasked.
 allowed-tools:
-  Read Grep Glob Write(//tmp/wiki-update/**) Bash(wiki status *) Bash(wiki
-  search *) Bash(wiki init --dry-run *)
+  Read Grep Glob Edit(//tmp/wiki-update/**) Bash(wiki status *) Bash(wiki search
+  *) Bash(wiki init --dry-run *)
 disallowed-tools: Edit
 metadata:
   llm-wiki-version: "{version}"
@@ -34,6 +34,8 @@ nothing that writes a wiki before the user's explicit yes to your plan.
    "The source" below. Name it `session-<yyyy-mm-dd>-<topic-slug>.md`. Put it in
    `/tmp/wiki-update/<name>/`, one folder per wiki. The Write tool is
    pre-approved only under `/tmp/wiki-update/`. Never write inside a wiki.
+   Claude Code applies `Edit(...)` path rules to the Write tool, so the rule
+   lets the skill write its sources there and nowhere else.
 4. For each picked wiki, run `wiki status --wiki <name> --format json`. When
    `inbox` or any count in `pending` is above 0, the ingest takes those items
    too. Name them in the plan. When `sources` equals `max_sources`, the wiki is
