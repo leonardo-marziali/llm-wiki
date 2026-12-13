@@ -706,9 +706,9 @@ docs/superpowers/specs/2026-10-26-llm-wiki-design.md   (this design, committed)
     Write tool inside the folder and denies it outside, even with
     `disallowed-tools: Edit`, so the skills use that. Total cost $1.22: $0.52
     and $0.55 for the two runs, $0.135 for the denied first try and $0.016 for
-    the probes. Left: no explicit stop when the user gives no folder outside a
-    git repo; `wiki-update` does not say a new wiki stays empty when its ingest
-    is denied._
+    the probes. Follow-up 2026-12-13: the create steps stop when the user gives
+    no folder outside a git repo, and `wiki-update` says a new wiki stays empty
+    when its ingest is denied or commits nothing (1110 offline tests)._
 
 ## 12. Verification
 

@@ -29,7 +29,11 @@
    that repo, so the ingest cannot run. Tell the user why, and ask for a folder
    outside any git repo. Run the dry run again with `"<folder>/<name>"` right
    after `--dry-run`.
-9. In the plan, show the name, the description, the profile and the path.
-10. After the user's explicit yes to the plan, run the same command without
+9. If the user gives no folder outside a git repo, stop planning the new wiki.
+   Create no wiki, and never pick a folder yourself. When the plan has other
+   targets, keep them, and say which content stays uncaptured. Otherwise stop.
+   Say that setting `wikis_dir` in the user config avoids the question.
+10. In the plan, show the name, the description, the profile and the path.
+11. After the user's explicit yes to the plan, run the same command without
     `--dry-run`, as its own Bash call. Keep any path you passed. Create the wiki
     before you ingest into it.
