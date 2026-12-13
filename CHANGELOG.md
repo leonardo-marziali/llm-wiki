@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v0.10.1 (2026-12-13)
+
+### Bug Fixes
+
+- Stop new-wiki planning without a folder and report empty new wikis
+  ([#24](https://github.com/leonardo-marziali/llm-wiki/pull/24),
+  [`321261b`](https://github.com/leonardo-marziali/llm-wiki/commit/321261b4418c5eb6e989f9b2f5c8e68dbac4a357))
+
+
 ## v0.10.0 (2026-12-12)
 
 ### Features
