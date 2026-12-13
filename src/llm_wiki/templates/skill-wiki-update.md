@@ -59,7 +59,9 @@ nothing that writes a wiki before the user's explicit yes to your plan.
 9. For each wiki, one at a time, run `wiki ingest --wiki <name> --yes "<file>"`
    as its own Bash call, with a 10-minute timeout (600000 ms). It is not
    pre-approved, so the user sees a permission prompt. If the user denies it,
-   stop.
+   stop. When step 8 created that wiki, say: "The new wiki `<name>` exists and
+   is empty." Give the command to run later,
+   `wiki ingest --wiki <name> "<file>"`.
 10. Report each outcome. Relay the ingest's summary lines: the per-source
     status, the `created:` and `updated:` pages, and any `!` line (a reviewed
     page was touched; the user should check it). Then:
@@ -76,6 +78,9 @@ nothing that writes a wiki before the user's explicit yes to your plan.
       can run `wiki ingest --wiki <name> "<file>"` in a terminal to review it at
       the gate.
     - Any other failure: show the error.
+
+    When step 8 created the wiki and its ingest committed nothing, say: "The new
+    wiki stays, empty."
 
 Never retry a failed ingest on your own. Run each `wiki` command as its own Bash
 call, with no `;`, `&&` or pipes: only such calls match the permission rules.

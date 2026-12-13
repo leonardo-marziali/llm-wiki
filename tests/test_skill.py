@@ -324,6 +324,19 @@ def test_create_steps_refuse_a_host_repo():
         assert "each ingest switches that repo's branch" not in body, name
 
 
+def test_create_steps_stop_without_a_folder():
+    for name in ("wiki-update", "wiki-create"):
+        body = flat(render_skill(name))
+        assert "no folder outside a git repo" in body, name
+        assert "Create no wiki" in body, name
+
+
+def test_update_says_a_new_wiki_stays_empty():
+    body = flat(render_skill("wiki-update"))
+    assert "The new wiki `<name>` exists and is empty" in body
+    assert "The new wiki stays, empty" in body
+
+
 def test_lookup_offers_update():
     body = render_skill()
     assert "wiki-update" in body
